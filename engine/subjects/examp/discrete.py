@@ -6,6 +6,7 @@ import numpy as np
 from scipy.stats import binom, geom, hypergeom, nbinom, poisson
 
 from engine.generation.base import Problem, make_mc_choices, register
+from engine.subjects.examp.moments import derivation
 
 
 @register("bernoulli")
@@ -25,8 +26,10 @@ def gen_bernoulli(ask: str, ranges: dict, seed: int) -> Problem:
     else:
         raise ValueError(f"Unknown ask '{ask}' for bernoulli")
 
+    _p = {"p": p}
     return Problem("bernoulli", ask, stmt, ans, make_mc_choices(ans, wrongs, rng),
-                   params={"p": p}, seed=seed)
+                   params=_p, seed=seed,
+                       explain=derivation("bernoulli", ask, _p, ans))
 
 
 @register("binomial")
@@ -72,8 +75,10 @@ def gen_binomial(ask: str, ranges: dict, seed: int) -> Problem:
     else:
         raise ValueError(f"Unknown ask '{ask}' for binomial")
 
+    _p = {"n": n, "p": p, "k": k}
     return Problem("binomial", ask, stmt, ans, make_mc_choices(ans, wrongs, rng),
-                   params={"n": n, "p": p, "k": k}, seed=seed)
+                   params=_p, seed=seed,
+                       explain=derivation("binomial", ask, _p, ans))
 
 
 @register("geometric")
@@ -102,8 +107,10 @@ def gen_geometric(ask: str, ranges: dict, seed: int) -> Problem:
     else:
         raise ValueError(f"Unknown ask '{ask}' for geometric")
 
+    _p = {"p": p, "k": k}
     return Problem("geometric", ask, stmt, ans, make_mc_choices(ans, wrongs, rng),
-                   params={"p": p, "k": k}, seed=seed)
+                   params=_p, seed=seed,
+                       explain=derivation("geometric", ask, _p, ans))
 
 
 @register("negbinomial")
@@ -132,8 +139,10 @@ def gen_negbinomial(ask: str, ranges: dict, seed: int) -> Problem:
     else:
         raise ValueError(f"Unknown ask '{ask}' for negbinomial")
 
+    _p = {"r": r, "p": p, "k": k}
     return Problem("negbinomial", ask, stmt, ans, make_mc_choices(ans, wrongs, rng),
-                   params={"r": r, "p": p, "k": k}, seed=seed)
+                   params=_p, seed=seed,
+                       explain=derivation("negbinomial", ask, _p, ans))
 
 
 @register("hypergeometric")
@@ -159,11 +168,22 @@ def gen_hypergeometric(ask: str, ranges: dict, seed: int) -> Problem:
             f"Draw {n} from {N} items ({K} successes). Find E[X]."
         )
         wrongs = [round(n * K / N * (1 - K / N), 4), round(K / N, 4), round(n * K / N ** 2, 4)]
+    elif ask == "variance":
+        pk = K / N
+        ans = round(n * pk * (1 - pk) * (N - n) / (N - 1), 4)
+        stmt = (
+            f"An urn holds {N} items, {K} of them successes. {n} are drawn without "
+            f"replacement. Find the variance of the number of successes drawn."
+        )
+        wrongs = [round(n * pk * (1 - pk), 4), round(n * pk, 4),
+                  round(float((n * pk * (1 - pk) * (N - n) / (N - 1)) ** 0.5), 4)]
     else:
         raise ValueError(f"Unknown ask '{ask}' for hypergeometric")
 
+    _p = {"N": N, "K": K, "n": n, "k": k}
     return Problem("hypergeometric", ask, stmt, ans, make_mc_choices(ans, wrongs, rng),
-                   params={"N": N, "K": K, "n": n, "k": k}, seed=seed)
+                   params=_p, seed=seed,
+                       explain=derivation("hypergeometric", ask, _p, ans))
 
 
 @register("poisson")
@@ -191,11 +211,17 @@ def gen_poisson(ask: str, ranges: dict, seed: int) -> Problem:
         ans = lam
         stmt = f"X ~ Poisson(λ = {lam}). Find E[X]."
         wrongs = [round(lam ** 0.5, 4), round(lam ** 2, 4), round(1 / lam, 4)]
+    elif ask == "variance":
+        ans = lam
+        stmt = f"X ~ Poisson(λ = {lam}). Find Var(X)."
+        wrongs = [round(lam ** 2, 4), round(lam ** 0.5, 4), round(lam * (1 - 0.5), 4)]
     else:
         raise ValueError(f"Unknown ask '{ask}' for poisson")
 
+    _p = {"lam": lam, "k": k}
     return Problem("poisson", ask, stmt, ans, make_mc_choices(ans, wrongs, rng),
-                   params={"lam": lam, "k": k}, seed=seed)
+                   params=_p, seed=seed,
+                       explain=derivation("poisson", ask, _p, ans))
 
 
 @register("discrete_uniform")
@@ -219,5 +245,7 @@ def gen_discrete_uniform(ask: str, ranges: dict, seed: int) -> Problem:
     else:
         raise ValueError(f"Unknown ask '{ask}' for discrete_uniform")
 
+    _p = {"n": n, "k": k}
     return Problem("discrete_uniform", ask, stmt, ans, make_mc_choices(ans, wrongs, rng),
-                   params={"n": n, "k": k}, seed=seed)
+                   params=_p, seed=seed,
+                       explain=derivation("discrete_uniform", ask, _p, ans))

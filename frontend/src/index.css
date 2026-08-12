@@ -265,3 +265,56 @@ code { background: var(--surface2); padding: 1px 6px; border-radius: 4px; }
 .theory.aided { border-left-color: var(--yellow); }
 .theory-aided-head { font-weight: 600; color: var(--yellow); margin-bottom: 6px; }
 .note.aided-note { border-left-color: var(--yellow); }
+
+/* Distribution plots. Colours come from the theme variables so an unlocked
+   accent recolours the curves too, and the SVG inherits them for free. */
+.dist-plot { display: flex; flex-direction: column; gap: 4px; }
+.dist-svg { width: 100%; height: auto; display: block; touch-action: none; }
+.dist-svg.draggable { cursor: crosshair; }
+.dist-axis { stroke: var(--surface2); stroke-width: 1; }
+.dist-tick { fill: var(--muted); font-size: 10px; text-anchor: middle; }
+.dist-curve { fill: none; stroke: var(--accent); stroke-width: 2.5; stroke-linejoin: round; }
+.dist-shade { fill: var(--accent); opacity: 0.28; }
+.dist-drag { fill: var(--accent); opacity: 0.12; }
+.dist-stem { stroke: var(--surface2); stroke-width: 3; }
+.dist-stem.shaded { stroke: var(--accent); opacity: 0.55; }
+.dist-dot { fill: var(--accent); }
+.dist-dot.shaded { fill: var(--green); }
+.dist-readout { display: flex; gap: 14px; flex-wrap: wrap; padding-left: 34px; }
+.dist-prob { color: var(--green); font-weight: 700; }
+.dist-embed { background: var(--surface); border-radius: 8px; padding: 10px 8px; margin-top: 10px; }
+.dist-caption { margin-bottom: 4px; padding-left: 34px; }
+
+/* Explorer */
+.dists { max-width: 720px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+.dist-picker { display: flex; flex-wrap: wrap; gap: 6px; }
+.dist-picker .chip { cursor: pointer; border: none; }
+.dist-picker .chip.active { background: var(--accent); color: white; }
+.dist-title { margin: 4px 0 0; }
+.dist-blurb { margin: 0; }
+.dist-clear { margin-left: 8px; }
+.dist-controls { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+.dist-control { display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
+.dist-control-head { display: flex; justify-content: space-between; color: var(--muted); }
+.dist-control-head b { color: var(--text); font-variant-numeric: tabular-nums; }
+.dist-control input[type="range"] { accent-color: var(--accent); }
+
+/* Distribution teaching content */
+.dist-card { background: var(--surface); border-radius: 8px; padding: 12px 16px; }
+.dist-card h3 { font-size: 13px; text-transform: uppercase; letter-spacing: 0.04em;
+                color: var(--muted); margin: 12px 0 4px; }
+.dist-card h3:first-child { margin-top: 0; }
+.dist-card p { margin: 4px 0; font-size: 14px; }
+.dist-examples { margin: 4px 0; padding-left: 18px; font-size: 14px; }
+.dist-examples li { margin: 3px 0; }
+.dist-tell { color: var(--accent); }
+.dist-caution { color: var(--yellow); }
+.dist-effect { line-height: 1.35; }
+.dist-related { list-style: none; margin: 6px 0 0; padding: 0;
+                display: flex; flex-direction: column; gap: 8px; }
+.dist-related li { display: flex; gap: 10px; align-items: baseline;
+                   flex-wrap: wrap; font-size: 14px; }
+.dist-related button { white-space: nowrap; }
+.chip.off-syllabus { opacity: 0.55; }
+.chip.off-syllabus.active { opacity: 1; }
+.note.dist-off { border-left-color: var(--red); font-size: 13px; }

@@ -44,6 +44,27 @@ this generalizes its architecture to many subjects.
 | `proofs` | MATH 215 Introduction to Proofs | generator (logic, number theory, sets, functions, counting, floor) + recall |
 | `econ` | ECON 111 Freakonomics | generator (decision math) + recall |
 
+**`examp` is checked against the SOA syllabus** (May 2026) and the official sample
+questions, not against intuition. `tests/test_syllabus_coverage.py` holds the map
+from each lettered learning outcome to the concepts answering it, and enforces it
+**both ways**: every outcome needs a live concept, and every live concept needs an
+outcome. Adding a topic the exam does not test now fails the suite.
+
+Seven concepts carry `exam_weight: 0` and are suspended — chi-square and MGF are
+excluded *by name* in the syllabus; lognormal, Pareto, Weibull, Chebyshev/Markov
+and the multivariate Jacobian appear nowhere in it nor in 277 pages of sample
+questions. The code stays (Exam FAM/STAM tests them); only the weight goes.
+
+Multivariate is **discrete** — outcome 3(a) says so, the text references exclude
+continuous multivariate distributions, and the sample set has 23 "joint probability
+function" questions against zero "joint density" ones. `joint_basics` (continuous
+double integrals) is retained but wired to nothing, and a test keeps it that way.
+
+`exam_weight` totals are fitted to SOA's published topic ranges (General Probability
+23-30%, Univariate 44-50%, Multivariate 23-30%) — it drives both the projected score
+and drill targeting, so a split outside those ranges aims practice at the wrong third
+of the paper.
+
 Generator subjects register `generators.py` (kinds). Each generator produces its
 own worked solution on `Problem.explain` (ADR-0003). Legacy `solve.py` files
 (central `engine.feedback.solve` registry) still back the not-yet-migrated
@@ -80,6 +101,26 @@ Migrated: `databases`. Remaining on the registry: `diffeq`, `econ`, `examfm`,
 - **Readiness reads go through `dao.MEASURED`** (`stage='solo' AND aided=0`), never a
   hand-rolled `stage = 'solo'`. The failure mode is a read that filters one condition
   and forgets the other.
+- **A distribution plot never appears beside an unanswered bare question.** The
+  served item names its *family* (the concept name already does); the problem's
+  own parameters ship only in the answer response, and a shaded region would hand
+  over the answer outright (ADR-0010). Plots live in the explanation panel (so at
+  `solo` they cost, like any other use of it), in the post-answer feedback, and in
+  the penalty-free Distributions explorer.
+- **A worked solution derives, it does not assert.** `E[X] = 1/λ = 0.3521` is
+  correct, short, and teaches nothing — and nothing failed when it shipped, which
+  is why this is a written rule rather than only a test. Every solution owes two
+  things: where the formula comes from, and the arithmetic between the formula and
+  the answer. `tests/test_solution_depth.py` enforces the mechanical half across
+  every subject (≥3 steps, ends on the graded key); the explanatory half is a
+  judgement, and an early keyword-based check for it flagged a correct Euclid
+  walkthrough as unexplained, so it was removed rather than weakened.
+- **Derivations live beside their subject** — `subjects/<key>/derivations.py`,
+  registered into `feedback/derive.DERIVATIONS` and attached centrally by
+  `generation.base.generate` when a generator did not build its own. A generator
+  that *does* build its own always wins (ADR-0003). Exam P's moment derivations
+  (`subjects/examp/moments.py`) predate the shared table and attach inline; both
+  routes end up on `Problem.explain`.
 - **`choices_n` is load-bearing, not metadata.** It is what the guessing correction
   reads. Logging 0 for an item that offered options declares a guess to be knowledge.
 
@@ -94,6 +135,7 @@ engine/
                         optimize (personal FSRS weight fit: engine.cli.fsrs_fit)
   generation/base.py    Problem (carries explain) + @register registry + make_mc_choices
   feedback/solve.py     legacy worked-solution registry (retiring, ADR-0003)
+  feedback/derive.py    shared derivation table; generate() attaches what it holds
   subjects/             registry (SUBJECTS) + per-subject generators
     databases/          generators.py (explain inline)  ← template for generator subjects
     diffeq/             generators.py, solve.py         ← legacy split (unmigrated)
@@ -103,6 +145,7 @@ engine/
   teaching.py           teaching ladder: stage per concept + the reach-scaled bar (pure)
   analytics/ascent.py   how far a concept has climbed the ladder (guided work counts)
   analytics/slog.py     concepts costing disproportionate time (diagnostic only)
+  distributions.py      plottable shapes (scipy), keyed by generator kind
   gate/                 study gate: quota + schedule (pure), keys + window (desktop)
   cli/study.py          interactive study loop (python -m engine.cli.study)
   cli/gate.py           study gate (python -m engine.cli.gate --status/--run/--install)

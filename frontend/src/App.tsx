@@ -1,5 +1,6 @@
 import { useState } from "react";
 import Dashboard from "./components/Dashboard";
+import Distributions from "./components/Distributions";
 import GateView from "./components/GateView";
 import KnowledgeMap from "./components/KnowledgeMap";
 import NudgeBell from "./components/NudgeBell";
@@ -7,7 +8,7 @@ import Settings from "./components/Settings";
 import StudyView from "./components/StudyView";
 import "./App.css";
 
-type Tab = "study" | "dashboard" | "map" | "settings";
+type Tab = "study" | "dashboard" | "map" | "dists" | "settings";
 
 /** The desktop gate loads the same bundle with ?gate=1 — study only, no navigation. */
 const GATE_MODE = new URLSearchParams(window.location.search).get("gate") === "1";
@@ -24,6 +25,7 @@ function FullApp() {
     ["study", "Study"],
     ["dashboard", "Dashboard"],
     ["map", "Knowledge Map"],
+    ["dists", "Distributions"],
     ["settings", "⚙"],
   ];
 
@@ -54,6 +56,7 @@ function FullApp() {
         {tab === "study" && <StudyView key={studyScope} initialScope={studyScope} />}
         {tab === "dashboard" && <Dashboard onStudy={study} />}
         {tab === "map" && <KnowledgeMap onStudy={study} />}
+        {tab === "dists" && <Distributions />}
         {tab === "settings" && <Settings />}
       </main>
     </div>

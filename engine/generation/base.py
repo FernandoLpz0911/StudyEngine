@@ -60,11 +60,24 @@ def register(kind: str) -> Callable:
 
 
 def generate(kind: str, ask: str, params: dict, seed: int) -> Problem:
-    """Dispatch to the generator registered for `kind`. Raises if none exists."""
+    """Dispatch to the generator registered for `kind`. Raises if none exists.
+
+    A problem that did not build its own worked solution is offered one from the
+    shared derivation table before it leaves here. Attaching centrally rather
+    than inside forty generator functions is what made it feasible to give every
+    subject a derivation at all — and a generator that *does* build its own
+    always wins, so nothing already migrated changes behaviour.
+    """
     fn = _generators.get(kind)
     if fn is None:
         raise ValueError(f"No generator registered for kind '{kind}'")
-    return fn(ask, params, seed)
+    problem = fn(ask, params, seed)
+    if not problem.explain:
+        from engine.feedback.derive import DERIVATIONS
+        problem.explain = DERIVATIONS.steps(
+            kind, problem.ask, problem.params, problem.correct_answer
+        )
+    return problem
 
 
 def pick_ask(ask_list: list[str]) -> str:

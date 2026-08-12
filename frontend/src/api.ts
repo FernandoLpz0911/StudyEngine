@@ -7,6 +7,8 @@ import type {
   NextItem,
   Profile,
   Progress,
+  Curve,
+  DistFamily,
   Setting,
   SlogRow,
   Subject,
@@ -55,6 +57,20 @@ export const api = {
   mnemonic: (conceptId: string, text: string) =>
     post<{ ok: boolean }>("/mnemonic", { concept_id: conceptId, text }),
   ascent: (subject: string) => get<SubjectAscent>(`/ascent/${subject}`),
+  distributions: () => get<DistFamily[]>("/distributions"),
+  distribution: (
+    key: string,
+    params: Record<string, number>,
+    range?: { lo: number; hi: number },
+  ) => {
+    const q = new URLSearchParams();
+    for (const [k, v] of Object.entries(params)) q.set(k, String(v));
+    if (range) {
+      q.set("lo", String(range.lo));
+      q.set("hi", String(range.hi));
+    }
+    return get<Curve>(`/distributions/${key}?${q}`);
+  },
   slogs: (subject: string) => get<SlogRow[]>(`/slogs/${subject}`),
   reflect: (itemId: number, conceptId: string, stepIndex: number | null) =>
     post<{ ok: boolean }>("/reflect", {

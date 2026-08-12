@@ -71,7 +71,14 @@ class TestProgress:
     def test_subject_progress_has_concept_mastery(self, db):
         with _client() as client:
             data = client.get("/api/progress/examp").json()
-        assert data["n_concepts"] == 44
+        # Counted from the seed graph rather than a literal, so adding a topic
+        # is not a test failure.
+        import json
+        from pathlib import Path as _P
+        expected = len(json.loads(
+            _P("data/subjects/examp/concept_graph.seed.json").read_text()
+        )["concepts"])
+        assert data["n_concepts"] == expected
         assert all("displayed" in c for c in data["concepts"])
 
 
