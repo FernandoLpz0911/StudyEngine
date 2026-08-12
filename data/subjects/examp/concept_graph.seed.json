@@ -6,7 +6,7 @@
       "id": "gp.set_theory",
       "name": "Set theory & Venn diagrams",
       "category": "general",
-      "exam_weight": 3,
+      "exam_weight": 4,
       "prerequisites": [],
       "theory_md": "## Why This Exists\n\nBefore we can talk about probabilities we need a language for events.\nSet theory is that language: events are sets of outcomes, and combining\nevents means combining sets.\n\n## Intuition\n\nThink of a Venn diagram. The sample space $\\Omega$ is the whole rectangle.\nEach event is a bubble inside it. Union $A \\cup B$ is everything inside\neither bubble. Intersection $A \\cap B$ is the overlap. Complement $A^c$\nis everything outside the bubble.\n\n## The Formulas\n\n**Complement:** $P(A^c) = 1 - P(A)$\n\n**Addition rule (union):**\n\n$$P(A \\cup B) = P(A) + P(B) - P(A \\cap B)$$\n\nYou subtract the overlap because it gets counted twice.\n\n**Three-event inclusion-exclusion:**\n\n$$P(A \\cup B \\cup C) = P(A)+P(B)+P(C) - P(A\\cap B) - P(A\\cap C) - P(B\\cap C) + P(A\\cap B\\cap C)$$\n\n**De Morgan's laws:**\n- $(A \\cup B)^c = A^c \\cap B^c$ — \"not (A or B)\" = \"not A and not B\"\n- $(A \\cap B)^c = A^c \\cup B^c$ — \"not (A and B)\" = \"not A or not B\"\n\n### Worked Example\n\nIn a class, 60% of students passed Math, 50% passed English, and 30% passed both.\nWhat fraction passed at least one subject?\n\n$$P(M \\cup E) = 0.60 + 0.50 - 0.30 = 0.80$$\n\nWhat fraction passed neither?\n\n$$P(M^c \\cap E^c) = P((M \\cup E)^c) = 1 - 0.80 = 0.20$$\n\n## Key Properties\n\n| Expression | Meaning |\n|---|---|\n| $A \\cap B = \\emptyset$ | Mutually exclusive — no overlap |\n| $A \\subset B$ | Every outcome in $A$ is also in $B$ |\n| $A \\cup A^c = \\Omega$ | The whole space |\n| $A \\cap A^c = \\emptyset$ | Empty set |\n\n## Exam Gotchas\n\n- \"Neither A nor B\" is **not** $1 - P(A) - P(B)$. Use the complement of the union.\n- With three events, the triple intersection term is **added back** (not subtracted).\n- De Morgan is commonly tested in reverse: you're given $P(A^c \\cup B^c)$ and\n  need to recognize it equals $P((A \\cap B)^c) = 1 - P(A \\cap B)$.",
       "generator": {
@@ -27,7 +27,7 @@
       "id": "gp.combinatorics",
       "name": "Combinatorics",
       "category": "general",
-      "exam_weight": 2,
+      "exam_weight": 3,
       "prerequisites": [],
       "theory_md": "## Why This Exists\n\nMany probability problems reduce to counting: how many ways can something happen?\nCombinatorics gives you the tools to count without listing every possibility.\n\n## Intuition\n\nImagine filling slots. If you have 5 candidates for 3 positions and order matters\n(president, vice-president, secretary), you choose 5 ways for the first slot,\n4 for the second, 3 for the third: $5 \\times 4 \\times 3 = 60$.\nIf order doesn't matter (just pick a committee of 3), divide out the $3! = 6$\nways to arrange the chosen 3: $60 / 6 = 10$.\n\n## The Formulas\n\n**Factorial:** $n! = n \\times (n-1) \\times \\cdots \\times 1$, with $0! = 1$\n\n**Permutation** (order matters, choose $r$ from $n$):\n\n$$P(n,r) = \\frac{n!}{(n-r)!}$$\n\n**Combination** (order doesn't matter, choose $r$ from $n$):\n\n$$\\binom{n}{r} = \\frac{n!}{r!\\,(n-r)!}$$\n\n**Multinomial** (partition $n$ into groups of sizes $n_1, n_2, \\ldots, n_k$):\n\n$$\\frac{n!}{n_1!\\, n_2!\\cdots n_k!}$$\n\n### Worked Example\n\nA committee of 3 is chosen from 8 people. How many ways?\n\n$$\\binom{8}{3} = \\frac{8!}{3!\\,5!} = \\frac{8 \\times 7 \\times 6}{3 \\times 2 \\times 1} = 56$$\n\nA license plate uses 3 letters then 3 digits (repetition allowed). How many plates?\n\n$$26^3 \\times 10^3 = 17{,}576{,}000$$\n\n## Key Properties\n\n| Scenario | Formula | Order? |\n|---|---|---|\n| Arrange all $n$ distinct items | $n!$ | Yes |\n| Choose $r$ from $n$, order matters | $P(n,r)$ | Yes |\n| Choose $r$ from $n$, order irrelevant | $\\binom{n}{r}$ | No |\n| Partition into labeled groups | Multinomial | N/A |\n\n## Exam Gotchas\n\n- **The key question:** does swapping two chosen items give a different outcome?\n  If yes → permutation. If no → combination.\n- $\\binom{n}{r} = \\binom{n}{n-r}$: choosing 3 to keep is the same count as\n  choosing 3 to exclude from $n$.\n- Multinomial: the denominator has one factorial **per group**, not per person.",
       "generator": {
@@ -53,7 +53,7 @@
       "id": "gp.axioms",
       "name": "Probability axioms & sample spaces",
       "category": "general",
-      "exam_weight": 3,
+      "exam_weight": 4,
       "prerequisites": [
         "gp.set_theory"
       ],
@@ -72,7 +72,7 @@
       "id": "gp.conditional",
       "name": "Conditional probability",
       "category": "general",
-      "exam_weight": 3,
+      "exam_weight": 4,
       "prerequisites": [
         "gp.axioms"
       ],
@@ -91,7 +91,7 @@
       "id": "gp.independence",
       "name": "Independence of events",
       "category": "general",
-      "exam_weight": 3,
+      "exam_weight": 4,
       "prerequisites": [
         "gp.conditional"
       ],
@@ -110,7 +110,7 @@
       "id": "gp.bayes",
       "name": "Bayes' theorem & total probability",
       "category": "general",
-      "exam_weight": 3,
+      "exam_weight": 4,
       "prerequisites": [
         "gp.conditional",
         "gp.independence"
@@ -133,7 +133,7 @@
       "id": "gp.counting_prob",
       "name": "Counting-based probability",
       "category": "general",
-      "exam_weight": 2,
+      "exam_weight": 3,
       "prerequisites": [
         "gp.combinatorics",
         "gp.axioms"
@@ -238,7 +238,7 @@
       "id": "uv.mgf",
       "name": "Moment generating functions",
       "category": "univariate",
-      "exam_weight": 2,
+      "exam_weight": 0,
       "prerequisites": [
         "uv.moments"
       ],
@@ -251,7 +251,8 @@
             "identify_dist_from_mgf"
           ]
         }
-      }
+      },
+      "off_syllabus": true
     },
     {
       "id": "uv.transformations",
@@ -431,7 +432,8 @@
           ],
           "ask": [
             "pmf_eq",
-            "mean"
+            "mean",
+            "variance"
           ]
         }
       }
@@ -458,7 +460,8 @@
             "pmf_eq",
             "cdf_le",
             "cdf_ge",
-            "mean"
+            "mean",
+            "variance"
           ]
         }
       }
@@ -541,7 +544,8 @@
             "prob_interval",
             "mean",
             "percentile",
-            "memoryless"
+            "memoryless",
+            "variance"
           ]
         }
       }
@@ -629,7 +633,8 @@
           ],
           "ask": [
             "mean",
-            "prob_interval"
+            "prob_interval",
+            "variance"
           ]
         }
       }
@@ -638,7 +643,7 @@
       "id": "uv.lognormal",
       "name": "Lognormal distribution",
       "category": "univariate",
-      "exam_weight": 1,
+      "exam_weight": 0,
       "prerequisites": [
         "uv.normal",
         "uv.transformations"
@@ -660,13 +665,14 @@
             "prob_interval"
           ]
         }
-      }
+      },
+      "off_syllabus": true
     },
     {
       "id": "uv.chisquare",
       "name": "Chi-square distribution",
       "category": "univariate",
-      "exam_weight": 1,
+      "exam_weight": 0,
       "prerequisites": [
         "uv.gamma",
         "uv.normal"
@@ -684,13 +690,14 @@
             "variance"
           ]
         }
-      }
+      },
+      "off_syllabus": true
     },
     {
       "id": "uv.pareto",
       "name": "Pareto distribution",
       "category": "univariate",
-      "exam_weight": 1,
+      "exam_weight": 0,
       "prerequisites": [
         "uv.rv_basics",
         "uv.expectation"
@@ -713,13 +720,14 @@
             "prob_interval"
           ]
         }
-      }
+      },
+      "off_syllabus": true
     },
     {
       "id": "uv.weibull",
       "name": "Weibull distribution",
       "category": "univariate",
-      "exam_weight": 1,
+      "exam_weight": 0,
       "prerequisites": [
         "uv.exponential",
         "uv.transformations"
@@ -742,23 +750,26 @@
             "mean"
           ]
         }
-      }
+      },
+      "off_syllabus": true
     },
     {
       "id": "mv.joint",
-      "name": "Joint distributions",
+      "name": "Joint distributions (discrete)",
       "category": "multivariate",
-      "exam_weight": 3,
+      "exam_weight": 2,
       "prerequisites": [
         "uv.rv_basics"
       ],
-      "theory_md": "## Why This Exists\n\nReal problems involve multiple random variables simultaneously — losses from two\nlines of insurance, heights and weights of individuals, lifetime of two paired\ncomponents. The joint distribution captures how they co-vary.\n\n## Intuition\n\nA single random variable has a 1D distribution spread over a line. Two random\nvariables have a 2D distribution spread over a plane. The joint PDF $f(x,y)$\ndescribes the \"density\" of probability at each point $(x,y)$ in the plane.\n\n## The Formulas\n\n**Joint PDF (continuous):** $f(x,y) \\geq 0$, $\\int\\!\\!\\int f(x,y)\\,dx\\,dy = 1$\n\n**Probability over a region $R$:**\n\n$$P((X,Y) \\in R) = \\int\\!\\!\\int_R f(x,y)\\,dx\\,dy$$\n\n**Finding a normalizing constant:** set the double integral over the entire\nsupport equal to 1 and solve for $c$.\n\n### Worked Example\n\n$f(x,y) = cxy$ for $0 < x < 1$, $0 < y < 1$. Find $c$.\n\n$$\\int_0^1\\!\\int_0^1 cxy\\,dx\\,dy = c\\int_0^1 y\\,dy \\cdot \\int_0^1 x\\,dx = c \\cdot \\frac{1}{2} \\cdot \\frac{1}{2} = \\frac{c}{4} = 1 \\implies c = 4$$\n\nFind $P(X < 0.5, Y < 0.5)$:\n\n$$\\int_0^{0.5}\\!\\int_0^{0.5} 4xy\\,dx\\,dy = 4 \\cdot \\frac{(0.5)^2}{2} \\cdot \\frac{(0.5)^2}{2} = 4 \\times 0.0625 = 0.0625$$\n\n## Key Properties\n\n- Always integrate over **both** variables to normalize.\n- The integration order can be swapped (Fubini's theorem) when limits are constants.\n- For non-rectangular supports (triangles, wedges), limits of the inner integral\n  depend on the outer variable.\n\n## Exam Gotchas\n\n- **Draw the support region first.** Triangular region ($0 < x < y < 1$) has\n  non-constant limits and is the single most common source of integration errors.\n- For a rectangular support with factored density $f(x,y) = g(x)h(y)$: $X$ and\n  $Y$ are independent (see next concept).",
+      "theory_md": "## Why This Exists\n\nTwo random variables observed together need a rule giving the probability of each *pair*. That rule is the joint probability function.\n\n## Intuition\n\nPicture a grid, one row per value of $X$ and one column per value of $Y$. Each cell holds $p(x,y) = P(X=x, Y=y)$, and the whole grid sums to 1.\n\nEverything else is a way of adding cells up:\n\n- **Joint CDF** $F(a,b) = P(X \\le a, Y \\le b)$ — the rectangle up and left of $(a,b)$.\n- **Marginal** $P(X=x) = \\sum_y p(x,y)$ — a whole row, which is why it is written in the *margin* of the table.\n- **Any event** — add the cells where it holds, e.g. $P(X>Y)$ is everything below the diagonal.\n\n## Watch out\n\nExam P handles joint distributions **discretely**. There is no double integration here: summing cells is the whole technique.",
       "generator": {
-        "kind": "joint_basics",
+        "kind": "joint_discrete",
         "params": {
           "ask": [
             "normalize_constant",
-            "joint_prob_region"
+            "joint_cdf",
+            "marginal_pmf",
+            "joint_prob_event"
           ]
         }
       }
@@ -767,7 +778,7 @@
       "id": "mv.marginal",
       "name": "Marginal distributions",
       "category": "multivariate",
-      "exam_weight": 3,
+      "exam_weight": 2,
       "prerequisites": [
         "mv.joint"
       ],
@@ -786,7 +797,7 @@
       "id": "mv.conditional_dist",
       "name": "Conditional distributions",
       "category": "multivariate",
-      "exam_weight": 3,
+      "exam_weight": 2,
       "prerequisites": [
         "mv.marginal",
         "gp.conditional"
@@ -884,7 +895,7 @@
       "id": "mv.conditional_expectation",
       "name": "Conditional expectation",
       "category": "multivariate",
-      "exam_weight": 3,
+      "exam_weight": 2,
       "prerequisites": [
         "mv.conditional_dist",
         "uv.expectation"
@@ -943,7 +954,7 @@
       "id": "mv.transformations_multi",
       "name": "Transformations of multiple RVs",
       "category": "multivariate",
-      "exam_weight": 1,
+      "exam_weight": 0,
       "prerequisites": [
         "mv.joint",
         "uv.transformations"
@@ -958,7 +969,8 @@
             "jacobian_abs"
           ]
         }
-      }
+      },
+      "off_syllabus": true
     },
     {
       "id": "mv.order_statistics",
@@ -989,7 +1001,7 @@
       "id": "mv.clt",
       "name": "Central Limit Theorem",
       "category": "multivariate",
-      "exam_weight": 3,
+      "exam_weight": 2,
       "prerequisites": [
         "mv.sums",
         "uv.normal",
@@ -1014,7 +1026,7 @@
       "id": "mv.moment_inequalities",
       "name": "Moment inequalities",
       "category": "multivariate",
-      "exam_weight": 1,
+      "exam_weight": 0,
       "prerequisites": [
         "uv.variance",
         "uv.expectation"
@@ -1028,7 +1040,120 @@
             "markov_bound"
           ]
         }
-      }
+      },
+      "off_syllabus": true
+    },
+    {
+      "id": "uv.deductible",
+      "name": "Ordinary deductibles",
+      "category": "univariate",
+      "exam_weight": 3,
+      "prerequisites": [
+        "uv.expectation",
+        "uv.exponential"
+      ],
+      "generator": {
+        "kind": "insurance_deductible",
+        "params": {
+          "lam": [
+            0.2,
+            1.5
+          ],
+          "ask": [
+            "expected_payment",
+            "expected_retained",
+            "prob_no_payment",
+            "variance_payment"
+          ]
+        }
+      },
+      "theory_md": "## Why This Exists\n\nAbout a quarter of Exam P opens \"an insurance policy pays for a random loss X subject to a deductible of d\". The distribution work is the easy half; the marks are lost on the transformation from *loss* to *payment*.\n\n## Intuition\n\nA deductible splits every loss in two. The insured keeps $\\min(X, d)$ and the insurer pays $(X-d)_+ = \\max(X-d, 0)$. Those two pieces add back to the whole loss:\n\n$$E[X] = E[\\min(X,d)] + E[(X-d)_+]$$\n\nSo \"what does the insurer pay\" and \"what does the policyholder retain\" are one computation read from either end — find whichever is easier and subtract.\n\n## The computation\n\n$$E[(X-d)_+] = \\int_d^{\\infty} S(x)\\,dx$$\n\nIntegrating the survival function over the layer is almost always faster than integrating $(x-d)f(x)$. For $X \\sim \\text{Exponential}(\\lambda)$ it gives $e^{-\\lambda d}/\\lambda$ directly.\n\n## Watch out\n\nThe payment variable has an atom at zero: $P(Y=0) = P(X \\le d)$, which is usually large. It is not a continuous random variable, and its variance is **not** the loss variance."
+    },
+    {
+      "id": "uv.policy_limit",
+      "name": "Policy limits & maximum covered loss",
+      "category": "univariate",
+      "exam_weight": 3,
+      "prerequisites": [
+        "uv.deductible",
+        "uv.continuous_uniform"
+      ],
+      "generator": {
+        "kind": "insurance_limit",
+        "params": {
+          "b": [
+            5.0,
+            20.0
+          ],
+          "ask": [
+            "expected_payment_limit",
+            "expected_payment_layer",
+            "prob_limit_reached"
+          ]
+        }
+      },
+      "theory_md": "## Why This Exists\n\nA policy rarely pays without a ceiling. A limit caps the payment, and a deductible with a maximum covered loss makes the insurer responsible for a *layer* of the loss rather than all of it above a point.\n\n## Intuition\n\nA limit $u$ means the insurer pays $\\min(X, u)$, and\n\n$$E[\\min(X,u)] = \\int_0^{u} S(x)\\,dx$$\n\nA deductible $d$ *and* a maximum covered loss $u$ means the insurer owns the slice between them:\n\n$$E[\\min(X,u)] - E[\\min(X,d)]$$\n\nEverything is a difference of limited expected values. Learn that one shape and the whole topic collapses into it.\n\n## Watch out\n\nRead whether $u$ is the **maximum payment** or the **maximum covered loss** — with a deductible in play they are different numbers, and the wrong reading shifts the answer by exactly $d$."
+    },
+    {
+      "id": "uv.coinsurance_inflation",
+      "name": "Coinsurance & inflation",
+      "category": "univariate",
+      "exam_weight": 2,
+      "prerequisites": [
+        "uv.deductible"
+      ],
+      "generator": {
+        "kind": "insurance_coinsurance",
+        "params": {
+          "lam": [
+            0.2,
+            1.5
+          ],
+          "ask": [
+            "expected_with_coinsurance",
+            "expected_after_inflation"
+          ]
+        }
+      },
+      "theory_md": "## Why This Exists\n\nTwo modifiers sit outside the layer: a coinsurance factor scales what is paid, and inflation scales the losses. One is trivial and the other is a reliable trap.\n\n## Coinsurance\n\nA factor $\\alpha$ multiplies the whole payment, so it multiplies the expectation too:\n\n$$E[\\alpha(X-d)_+] = \\alpha\\,E[(X-d)_+]$$\n\n## Inflation — the trap\n\nIf losses grow by $r$, the payment is $((1+r)X - d)_+$. That is **not** $(1+r)$ times last year's payment, because the deductible did not inflate with the losses. Factor it out properly:\n\n$$E[((1+r)X-d)_+] = (1+r)\\,E\\left[\\left(X - \\tfrac{d}{1+r}\\right)_+\\right]$$\n\nThe deductible is **divided** by the inflation factor. Because the real deductible has effectively shrunk, expected payments rise by *more* than $r$ — which is the point the question is testing."
+    },
+    {
+      "id": "uv.coefficient_of_variation",
+      "name": "Coefficient of variation",
+      "category": "univariate",
+      "exam_weight": 2,
+      "prerequisites": [
+        "uv.variance"
+      ],
+      "generator": {
+        "kind": "coefficient_of_variation",
+        "params": {
+          "ask": [
+            "cv_from_moments",
+            "cv_gamma"
+          ]
+        }
+      },
+      "theory_md": "## Why This Exists\n\nStandard deviation carries the units of the thing it measures, so it cannot compare risks of different size. A spread of 100 is enormous on a mean of 50 and negligible on a mean of a million.\n\n## Intuition\n\n$$CV = \\frac{SD(X)}{E[X]} = \\frac{\\sigma}{\\mu}$$\n\nDividing the spread by the level cancels the units and leaves *relative* variability — spread per unit of size.\n\n## Worth memorising\n\nFor $X \\sim \\text{Gamma}(\\alpha, \\theta)$: $\\mu = \\alpha\\theta$ and $\\sigma = \\theta\\sqrt{\\alpha}$, so $CV = 1/\\sqrt{\\alpha}$ — the scale $\\theta$ cancels out entirely. The exponential is the $\\alpha = 1$ case, so its CV is exactly 1.\n\n## Watch out\n\nIt is $\\sigma/\\mu$, not $\\sigma^2/\\mu$. Take the square root first."
+    },
+    {
+      "id": "uv.mode",
+      "name": "Mode of a distribution",
+      "category": "univariate",
+      "exam_weight": 2,
+      "prerequisites": [
+        "uv.rv_basics"
+      ],
+      "generator": {
+        "kind": "mode_continuous",
+        "params": {
+          "ask": [
+            "mode_beta_shape",
+            "mode_gamma_shape"
+          ]
+        }
+      },
+      "theory_md": "## Why This Exists\n\nThe mode is the most likely outcome — where the density peaks. Named alongside the mean, median and percentiles in the syllabus, and it is the only one of the four that needs calculus rather than an integral.\n\n## Intuition\n\nMaximise $f(x)$. Set $f'(x) = 0$ and check it is a maximum.\n\n## The shortcut that saves the algebra\n\nMaximising $f$ and maximising $\\ln f$ give the same $x$, because the logarithm is increasing. Products become sums and the differentiation gets far easier — and the normalising constant vanishes, since it is an additive constant in the log and does not move the peak.\n\nFor $f(x) \\propto x^a(1-x)^b$ on $(0,1)$ this gives $a/(a+b)$ directly; for $f(x) \\propto x^a e^{-x/\\theta}$ it gives $a\\theta$.\n\n## Watch out\n\nA peak at the edge of the support does not satisfy $f'(x)=0$. Check the endpoints whenever the exponent could push the maximum to a boundary."
     }
   ]
 }

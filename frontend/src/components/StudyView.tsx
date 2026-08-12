@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "../api";
 import type { AnswerResult, NextItem, Profile, SessionSummary, Subject } from "../types";
+import { DistributionFor } from "./DistributionPlot";
 import Markdown from "./Markdown";
 import Tex from "./Math";
 import QuestionTimer from "./QuestionTimer";
@@ -56,10 +57,12 @@ function GatedTheory({
   theory,
   onOpen,
   opened,
+  distribution,
 }: {
   theory: string;
   onOpen: () => void;
   opened: boolean;
+  distribution: string | null;
 }) {
   const [asking, setAsking] = useState(false);
 
@@ -70,6 +73,12 @@ function GatedTheory({
           📖 Opened — this answer won't count toward readiness.
         </div>
         <Markdown>{theory}</Markdown>
+        {distribution && (
+          <DistributionFor
+            family={distribution}
+            caption="Shape of this distribution (default parameters)"
+          />
+        )}
       </div>
     );
   }
@@ -521,6 +530,7 @@ export default function StudyView({
           <GatedTheory
             key={item.item_id}
             theory={item.theory}
+            distribution={item.distribution ?? null}
             opened={aided}
             onOpen={() => setAided(true)}
           />
@@ -594,6 +604,13 @@ export default function StudyView({
           )}
           {feedback.why_wrong && (
             <div className="theory-jit">✗ <Tex>{feedback.why_wrong}</Tex></div>
+          )}
+          {feedback.distribution && (
+            <DistributionFor
+              family={feedback.distribution}
+              params={feedback.distribution_params}
+              caption="This is the distribution the question was about — with its actual parameters."
+            />
           )}
           {feedback.theory && (
             <details className="theory" open={!feedback.is_correct}>

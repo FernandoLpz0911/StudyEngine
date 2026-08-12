@@ -98,6 +98,8 @@ export interface NextItem {
   /** Teaching stage: "study" shows this problem's own solution before answering,
    *  "paired" shows a solved sibling problem, "solo" shows nothing. */
   stage?: "study" | "paired" | "solo";
+  /** Plottable distribution family this concept is about, if any. */
+  distribution?: string | null;
   example?: string[];
   example_statement?: string;
   summary?: SessionSummary;
@@ -125,7 +127,56 @@ export interface AnswerResult {
   stage: "study" | "paired" | "solo";
   /** The explanation was opened before answering: no readiness credit, no XP. */
   aided: boolean;
+  distribution?: string | null;
+  distribution_params?: Record<string, number>;
   item_id: number;
+}
+
+export interface DistParam {
+  name: string;
+  label: string;
+  min: number;
+  max: number;
+  step: number;
+  default: number;
+  /** What moving this slider does to the shape. */
+  effect: string;
+}
+
+export interface DistRelated {
+  key: string;
+  note: string;
+}
+
+export interface DistFamily {
+  key: string;
+  name: string;
+  kind: "continuous" | "discrete";
+  blurb: string;
+  /** The situation this distribution is. */
+  models: string;
+  examples: string[];
+  /** The phrase in a problem that gives it away. */
+  tell: string;
+  caution: string;
+  /** Not named by the Exam P syllabus and absent from every official sample question. */
+  off_syllabus: boolean;
+  related: DistRelated[];
+  params: DistParam[];
+}
+
+export interface Curve {
+  key: string;
+  name: string;
+  kind: "continuous" | "discrete";
+  params: Record<string, number>;
+  xs: number[];
+  ys: number[];
+  mean: number | null;
+  variance: number | null;
+  shaded_prob: number | null;
+  lo: number | null;
+  hi: number | null;
 }
 
 export interface ConceptAscent {

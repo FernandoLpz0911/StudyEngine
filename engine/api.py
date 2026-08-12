@@ -10,7 +10,7 @@ from __future__ import annotations
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import APIRouter, FastAPI, HTTPException
+from fastapi import APIRouter, FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
@@ -141,6 +141,13 @@ def next_item(session_id: int) -> dict:
     return _serve_json(step)
 
 
+def _family_for(concept_id: str) -> str | None:
+    """The plottable distribution a concept is about, or None."""
+    from engine.distributions import family_for_concept
+    concept = dao.get_concept(concept_id)
+    return family_for_concept(concept) if concept else None
+
+
 def _serve_json(turn: Turn) -> dict:
     """Render one served item as the /next payload — transport only; the StudyLoop
     has already built, logged, and stored it."""
@@ -175,6 +182,7 @@ def _serve_json(turn: Turn) -> dict:
         # this problem's own and is shown before answering; at `paired` it solves
         # a sibling problem stated in `example_statement`.
         "stage": item.stage,
+        "distribution": _family_for(item.concept_id),
         "example": [fmt(s) for s in item.example],
         "example_statement": fmt(item.example_statement) if item.example_statement else "",
     }
@@ -222,8 +230,50 @@ def submit_answer(body: AnswerIn) -> dict:
         "ask_reflection": outcome.ask_reflection,
         "stage": outcome.stage,
         "aided": outcome.aided,
+        # Post-answer only, so it cannot give the question away: the shape the
+        # problem was actually about, with the parameters it actually used.
+        "distribution": _family_for(item.concept_id),
+        "distribution_params": {
+            k: v for k, v in item.params.items() if isinstance(v, (int, float))
+        },
         "item_id": body.item_id,  # the reflection posts back against this answer
     }
+
+
+@api.get("/distributions")
+def list_distributions() -> list[dict]:
+    """Every plottable family with its tunable parameters."""
+    from engine.distributions import FAMILIES
+    return [f.as_dict() for f in FAMILIES.values()]
+
+
+@api.get("/distributions/{key}")
+def get_distribution(
+    key: str,
+    lo: float | None = None,
+    hi: float | None = None,
+    request: Request = None,  # noqa: RUF013 - FastAPI fills this
+) -> dict:
+    """Sampled density (or mass) for one family, plus the shaded interval's
+    probability when `lo`/`hi` are given.
+
+    Free parameters arrive as arbitrary query keys, since each family has its own,
+    and unknown names are ignored rather than rejected — a stale bookmark should
+    draw the default shape, not a 422.
+    """
+    from engine.distributions import FAMILIES, curve
+
+    if key not in FAMILIES:
+        raise HTTPException(404, f"unknown distribution '{key}'")
+    params: dict[str, float] = {}
+    for name, raw in (request.query_params if request else {}).items():
+        if name in {"lo", "hi"}:
+            continue
+        try:
+            params[name] = float(raw)
+        except ValueError:
+            continue
+    return curve(key, params, lo=lo, hi=hi).as_dict()
 
 
 @api.get("/ascent/{subject}")

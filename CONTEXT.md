@@ -182,6 +182,30 @@ the answer's XP and combo as well as its readiness credit, and still pays the
 [[quota]] and [[ascent]] — the currencies it forfeits are the ones that stand for
 unaided performance.
 
+**Off-syllabus** — material the examining body does not test, kept in the graph
+because a sibling exam does test it. It carries zero [[exam-weight]] and is
+suspended, so it leaves the [[projected-score]], the drill queue and the
+[[coverage-deadline]] at once. Distinct from a concept simply not yet reached:
+this one will never be worth a mark, so studying it is pure cost.
+
+**Loss vs payment** — the loss random variable is what happens; the payment
+variable is what the insurer actually hands over after a deductible, limit and
+coinsurance are applied. They differ by construction, and the exam is largely
+about moving between them. The identity holding them together is
+`E[X] = E[min(X,d)] + E[(X−d)+]` — what is retained plus what is paid.
+
+**Derivation** — the part of a worked solution that shows where a closed form
+*comes from*: the integral, the sum, or the argument that collapses it. Distinct
+from the substitution that follows it, which is the only thing a learner can copy
+and the only thing they cannot learn from. A solution missing its derivation fails
+silently — it is correct, it is short, and nothing about it looks broken.
+
+**Distribution family** — a shape the syllabus asks about (Normal, Gamma,
+Poisson…), drawable from its parameters. Keyed by the generator kind the concept
+graph already uses, so a concept finds its picture without a second mapping. The
+curves are sampled from the same `scipy.stats` objects the generators grade with:
+a plot that disagreed with the grader would teach the wrong shape confidently.
+
 **Reflection** — naming which step of the worked solution first went wrong, after
 a miss. What makes a shown solution a read one, and the only record of *where* a
 concept breaks rather than that it broke. "Not sure" is stored as its own answer:
