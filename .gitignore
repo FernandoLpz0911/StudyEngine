@@ -5,8 +5,10 @@ __pycache__/
 .ruff_cache/
 *.egg-info/
 .env
+.claude/
 
 data/app.db
+data/*.bak*
 engine/tracing/checkpoints/
 
 frontend/node_modules/
