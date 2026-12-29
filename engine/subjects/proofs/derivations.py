@@ -1,10 +1,4 @@
-"""Where each counting and number-theory result comes from.
-
-These formulas are short enough that a solution can state one and substitute in
-two lines and look complete. The reasoning is the whole subject, though: a
-learner who has memorised n!/(n−r)! without the slot-filling argument cannot
-adapt it the moment the question changes shape.
-"""
+"""Derivations for the counting and number theory results."""
 from __future__ import annotations
 
 from math import gcd
@@ -19,7 +13,7 @@ def _permutation(p: dict, ans: float) -> list[str]:
         f"Fill {r} ordered slots from {n} distinct items.",
         f"The first slot has {n} choices, the next {n - 1}, and so on for {r} slots.",
         f"P({n},{r}) = {' × '.join(str(n - i) for i in range(r))} = {num(ans)}",
-        f"Written compactly, {n}!/({n}−{r})! — the factorial in the denominator "
+        f"Written compactly, {n}!/({n}−{r})! the factorial in the denominator "
         f"cancels the slots never filled.",
     ]
 
@@ -58,7 +52,7 @@ def _floor_val(p: dict, ans: float) -> list[str]:
         "⌊x⌋ is the largest integer not exceeding x.",
         f"{a}/{b} = {num(a / b)}",
         f"The largest integer at or below that is {num(ans)}",
-        "For negatives this rounds *down*, not toward zero — ⌊−2.3⌋ is −3.",
+        "For negatives this rounds *down*, not toward zero; ⌊−2.3⌋ is −3.",
     ]
 
 
@@ -68,7 +62,7 @@ def _count_multiples(p: dict, ans: float) -> list[str]:
     return [
         f"The multiples of {d} up to {n} are {d}·1, {d}·2, …, {d}·k.",
         f"The largest k allowed satisfies {d}·k ≤ {n}, so k = ⌊{n}/{d}⌋.",
-        f"{n}/{d} = {num(n / d)}  ⟹  k = {num(ans)}",
+        f"{n}/{d} = {num(n / d)}  =>  k = {num(ans)}",
     ]
 
 
@@ -90,7 +84,7 @@ def _fn_inj(p: dict, ans: float) -> list[str]:
         f"The first element has {n} images, the next {n - 1}, down through {m} "
         f"elements.",
         f"= {' × '.join(str(n - i) for i in range(m))} = {num(ans)}",
-        f"That is P({n},{m}) = {n}!/({n}−{m})! — the same slot-filling count as a "
+        f"That is P({n},{m}) = {n}!/({n}−{m})! the same slot-filling count as a "
         f"permutation.",
     ]
 
@@ -102,7 +96,7 @@ def _fn_bij(p: dict, ans: float) -> list[str]:
         f"A bijection between two sets of size {n} pairs every element exactly once,",
         f"so it is simply a reordering of the {n} targets.",
         f"{n}! = {num(ans)}",
-        "Bijections exist only when the two sets have equal size — otherwise "
+        "Bijections exist only when the two sets have equal size; otherwise "
         "something is left out or reused.",
     ]
 
@@ -112,7 +106,7 @@ def _sum_i(p: dict, ans: float) -> list[str]:
     n = p["n"]
     return [
         "Write the sum forwards and backwards and add the two rows:",
-        f"  (1 + {n}) + (2 + {n - 1}) + … — every pair totals {n + 1}.",
+        f"  (1 + {n}) + (2 + {n - 1}) + …; every pair totals {n + 1}.",
         f"There are {n} such pairs, counting the sum twice, so 2S = {n}·{n + 1}.",
         f"S = n(n+1)/2 = {n}·{n + 1}/2 = {num(ans)}",
     ]
@@ -134,7 +128,7 @@ def _sum_cubes(p: dict, ans: float) -> list[str]:
     n = p["n"]
     tri = n * (n + 1) // 2
     return [
-        "The cubes collapse into the square of the triangular number — the sum of "
+        "The cubes collapse into the square of the triangular number; the sum of "
         "the first n cubes equals the square of the first n integers' sum.",
         f"1 + … + {n} = {n}·{n + 1}/2 = {tri}",
         f"So Σ i³ = ({tri})² = {num(ans)}",
@@ -179,7 +173,7 @@ def _mod_mul(p: dict, ans: float) -> list[str]:
 def _mod_pow(p: dict, ans: float) -> list[str]:
     a, k, m = p["a"], p["k"], p["m"]
     return [
-        f"Reduce after each multiplication rather than computing {a}^{k} whole — "
+        f"Reduce after each multiplication rather than computing {a}^{k} whole; "
         f"that is the point of modular exponentiation.",
         f"{a}^{k} = {a ** k}",
         f"{a ** k} mod {m} = {num(ans)}",
@@ -200,7 +194,7 @@ def _nt_mod(p: dict, ans: float) -> list[str]:
 def _nt_divides(p: dict, ans: float) -> list[str]:
     a, b = p["a"], p["b"]
     return [
-        "a divides b when b = a·k for some integer k — equivalently, the "
+        "a divides b when b = a·k for some integer k; equivalently, the "
         "remainder is zero.",
         f"{b} ÷ {a} leaves remainder {b % a}.",
         f"So the answer is {num(ans)} (1 for divides, 0 for not).",
@@ -226,7 +220,7 @@ def _nt_lpf(p: dict, ans: float) -> list[str]:
     return [
         f"Test the primes upward: the first that divides {n} is the least prime "
         f"factor.",
-        f"Only primes up to √{n} ≈ {num(n ** 0.5, 2)} need testing — past that a "
+        f"Only primes up to √{n} ≈ {num(n ** 0.5, 2)} need testing; past that a "
         f"factor would already have been paired with a smaller one.",
         f"The smallest prime dividing {n} is {num(ans)}",
     ]
@@ -236,7 +230,7 @@ def _nt_lpf(p: dict, ans: float) -> list[str]:
 def _php_force(p: dict, ans: float) -> list[str]:
     k = p["k"]
     return [
-        f"With {k} categories, {k} items can all land in different ones — no "
+        f"With {k} categories, {k} items can all land in different ones, no "
         f"repeat is forced yet.",
         "The next item has nowhere new to go, so it must share.",
         f"{k} + 1 = {num(ans)}",
@@ -247,7 +241,7 @@ def _php_force(p: dict, ans: float) -> list[str]:
 def _php_guaranteed(p: dict, ans: float) -> list[str]:
     n, k = p["n"], p["k"]
     return [
-        f"Spread {n} items over {k} categories as evenly as possible — that is the "
+        f"Spread {n} items over {k} categories as evenly as possible; that is the "
         f"worst case for the fullest one.",
         f"Even spreading gives {n}/{k} = {num(n / k)} each, which is not a whole "
         f"number, so some category must hold more.",
@@ -259,7 +253,7 @@ def _php_guaranteed(p: dict, ans: float) -> list[str]:
 def _union2(p: dict, ans: float) -> list[str]:
     a, b, inter = p["a"], p["b"], p["inter"]
     return [
-        "Adding |A| + |B| counts the overlap twice — once in each set.",
+        "Adding |A| + |B| counts the overlap twice; once in each set.",
         f"{a} + {b} = {a + b}, but the {inter} element(s) of A ∩ B are in there "
         f"twice.",
         f"Subtract the overlap once: {a + b} − {inter} = {num(ans)}",

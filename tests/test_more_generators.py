@@ -67,7 +67,7 @@ class TestDatabasesNew:
             keys = fd.candidate_keys(ALL, fds)
             prime = set().union(*keys) if keys else set()
             assert p.correct_answer == float(len(prime))
-            assert p.explain  # databases folds its worked solution (ADR-0003)
+            assert p.explain  # databases folds its worked solution
 
     def test_superkey_count(self):
         for seed in SEEDS:

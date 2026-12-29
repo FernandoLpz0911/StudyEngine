@@ -45,12 +45,7 @@ class TestDeriveGrade:
 
 
 class TestAbandonedAnswerTime:
-    """A walk away from the desk must not be recorded as a slow recall.
-
-    The client reports active time, but a tab left open overnight still posts
-    wall clock — one answer was once logged at 43 hours, which grades Hard and
-    drags the concept's interval down for something that was never a struggle.
-    """
+    """Time away from the desk must not count as a slow answer."""
 
     def _item(self):
         return service.StudyItem(

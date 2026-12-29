@@ -1,11 +1,4 @@
-"""Every factor of readiness reads unaided evidence, and only unaided evidence.
-
-The failure this guards against is specific and was live: `accuracy` was filtered
-to solo attempts while `retention` was not, so eighteen concepts' worth of guided
-answers walked the projected score up 1.4 marks with nothing unaided shown. These
-tests pin all three factors — accuracy, retention, rep-confidence — plus the
-guessing correction underneath them (ADR-0014).
-"""
+"""Readiness must only use answers given without help."""
 from __future__ import annotations
 
 import pytest
@@ -42,7 +35,7 @@ class TestDeguessing:
         assert dao.deguess(rows) == pytest.approx(1.0)
 
     def test_multiple_choice_rate_is_corrected_downward(self):
-        """40% observed over four options is ~20% real — the number that changed
+        """40% observed over four options is ~20% real; the number that changed
         the whole reading of the Exam P log."""
         rows = [{"is_correct": c, "choices_n": 4} for c in (1, 1, 0, 0, 0)]
         assert dao.deguess(rows) == pytest.approx((0.4 - 0.25) / 0.75)
@@ -52,7 +45,7 @@ class TestDeguessing:
         assert dao.deguess(rows) == pytest.approx(0.0)
 
     def test_the_correction_retires_as_free_response_replaces_it(self):
-        """Self-retiring by construction — no flag day, no second number."""
+        """Free response answers need no correction."""
         mixed = [{"is_correct": 1, "choices_n": 4}, {"is_correct": 1, "choices_n": 0}]
         allfree = [{"is_correct": 1, "choices_n": 0}] * 2
         assert dao.deguess(mixed) <= dao.deguess(allfree)
@@ -134,12 +127,7 @@ class TestRecordsAreUnaided:
 
 
 class TestAidedAnswers:
-    """Opening the explanation on a bare item is declared, and it costs.
-
-    The habit it exists to break: reaching for the theory mid-problem makes the
-    problem easier than the exam will be, and the log had no way to know — the
-    answer went in as unaided evidence (ADR-0014).
-    """
+    """Opening the explanation on a bare item is recorded, and the answer stops counting."""
 
     @staticmethod
     def _settle(concept, correct: bool, aided: bool, stage: str = teaching.SOLO):
@@ -196,8 +184,8 @@ class TestAidedAnswers:
         )
         _, slow = service.grade(item.correct, 10 * 60 * 1000, item, aided=True)
         _, slow_unaided = service.grade(item.correct, 10 * 60 * 1000, item)
-        assert slow == 3          # Good — correctness only
-        assert slow_unaided == 2  # Hard — the honest unaided reading
+        assert slow == 3          # Good, correctness only
+        assert slow_unaided == 2  # Hard
 
     def test_it_sets_no_records(self, concept):
         self._settle(concept, correct=True, aided=False)  # a slow-ish baseline
@@ -205,7 +193,7 @@ class TestAidedAnswers:
         assert res.records == []
 
     def test_it_forfeits_xp_and_breaks_the_combo(self, db):
-        """The felt half of the cost — streak and XP stand for unaided work."""
+        """The felt half of the cost: streak and XP stand for unaided work."""
         from engine.loop import StudyLoop
 
         loop = StudyLoop.start("examp", n=None)
@@ -224,8 +212,7 @@ class TestAidedAnswers:
 
     def test_a_rebuilt_session_folds_aided_the_same_way(self, db):
         """`rebuild` replays from the log, so `aided` has to survive the round
-        trip or a restarted session reports a streak the live one never had
-        (ADR-0002)."""
+        trip or a restarted session reports a streak the live one never had."""
         from engine.loop import StudyLoop
 
         loop = StudyLoop.start("examp", n=None)

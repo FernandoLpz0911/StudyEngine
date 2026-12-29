@@ -1,8 +1,4 @@
-"""Shared study-item service: build a servable item and grade an answer.
-
-Used by both the CLI and the HTTP API so problem generation, recall presentation,
-and objective grading have one implementation.
-"""
+"""Builds a study item and grades the answer, for both the CLI and the API."""
 from __future__ import annotations
 
 import json
@@ -39,9 +35,8 @@ class StudyItem:
     explanations: dict = field(default_factory=dict)
     tolerance: float = 1e-3
     stage: str = teaching.SOLO
-    #: The worked example shown *before* the learner answers. Populated at the
-    #: `study` stage (this problem's own solution) and at `paired` (a solved
-    #: sibling problem). Empty at `solo`, where the item is bare by definition.
+    #: The worked example shown before the question. At `study` it is this problem's own
+    #: solution, at `paired` a similar solved problem, and at `solo` it is empty.
     example: list[str] = field(default_factory=list)
     example_statement: str = ""
     #: Options offered; 0 for free response. Logged so the guessing correction
@@ -50,11 +45,7 @@ class StudyItem:
 
 
 def stage_for_concept(concept: Concept, reach: int | None = None) -> str:
-    """The teaching stage this concept is owed next (ADR-0013).
-
-    Derived from the log every time it is served rather than stored, so it tracks
-    the evidence instead of having to be kept in step with it.
-    """
+    """The teaching stage this concept needs next, worked out from the log each time."""
     from engine.config import (
         MASTERY_ACCURACY_WINDOW,
         PAIRED_PROMOTE_WINDOW,
@@ -84,11 +75,9 @@ def stage_for_concept(concept: Concept, reach: int | None = None) -> str:
 
 
 def concept_reach(subject: str) -> dict[str, int]:
-    """How many concepts each one transitively unlocks, for the raised bar.
+    """How many concepts each one unlocks.
 
-    Cached per subject for the process: the prerequisite graph is seed data and
-    does not change while the engine runs, and the walk is called for every item
-    served.
+    Cached, because the graph does not change while the engine runs.
     """
     cached = _REACH_CACHE.get(subject)
     if cached is None:
@@ -104,11 +93,10 @@ _REACH_CACHE: dict[str, dict[str, int]] = {}
 def build_item(
     concept: Concept, rng: np.random.Generator, reason: str = "", stage: str | None = None
 ) -> StudyItem:
-    """Produce a servable item from a concept (generator problem or recall card).
+    """Build an item from a concept.
 
-    The stage decides how much of the answer is shown before it is asked for: at
-    `study` the item carries its own worked solution, at `paired` a solved sibling
-    problem, at `solo` nothing (ADR-0013).
+    At `study` it includes its own solution, at `paired` a similar solved problem, and at `solo`
+    nothing.
     """
     stage = stage or stage_for_concept(concept)
     if concept.mode == "generator" and concept.generator:
@@ -116,11 +104,7 @@ def build_item(
         ask = pick_ask(spec["params"]["ask"])
         seed = random_seed()
         problem = generate(spec["kind"], ask, spec["params"], seed)
-        # Always free response (ADR-0014). Options let a learner reason backwards
-        # to an answer they could not produce, and a lucky quarter of them lands —
-        # a false positive in the one number every readiness signal is built from.
-        # The ladder, not a list of choices, is what supports a concept that is
-        # not yet answerable.
+        # Always free response, because options let you work backwards to the answer.
         choices: list[str] = []
         # Prefer the generator's own worked solution (shares the closed form);
         # fall back to the legacy solver registry for unmigrated subjects.
@@ -135,13 +119,8 @@ def build_item(
             stage=stage, example=example, example_statement=example_statement,
         )
     question = as_question(concept, rng)
-    # A recall card has no derivation to work through, so its study trial is the
-    # answer shown up front and then produced — the card read, not guessed at.
-    #
-    # There is no middle rung available to it: with no worked example to pair
-    # against, a `paired` recall card would be *identical* to a `solo` one while
-    # being excluded from measurement, which discards real evidence for nothing.
-    # So the ladder has two rungs here, not three.
+    # A recall card has no steps to show, so its study item is just the answer. It skips
+    # `paired`, which would look the same as `solo` but not be counted.
     if stage == teaching.PAIRED:
         stage = teaching.SOLO
     example = [f"Answer: {question.correct}"] if stage == teaching.STUDY else []
@@ -157,15 +136,10 @@ def build_item(
 def _example_for(
     spec: dict, ask: str, stage: str, explain: list[str], problem
 ) -> tuple[list[str], str]:
-    """The worked example to show before the question, if the stage wants one.
+    """The worked example to show before the question, if the stage has one.
 
-    At `study` it is this problem's own solution: the learner reads the derivation
-    and then reproduces the answer from it, which is the teaching trial.
-
-    At `paired` it is a *different* instance of the same generator, solved in
-    full. A sibling rather than the same numbers, because an example whose answer
-    is also the answer being asked for teaches copying; one that shares only the
-    method teaches the method.
+    At `study` it is this problem's solution. At `paired` it is another problem from the same
+    generator, so the method can be copied but not the answer.
     """
     if stage == teaching.STUDY:
         return list(explain), ""
@@ -184,11 +158,9 @@ def _example_for(
 def next_retry(
     retry_queue: list[tuple[str, int]], index: int, force: bool
 ) -> Concept | None:
-    """Pop the next queued missed concept whose spacing gap has elapsed.
+    """Take the next missed concept whose wait is over.
 
-    Suppressed concepts are skipped (left queued): the retry path bypasses policy,
-    so it must honor bury/suspend itself or a just-hidden concept comes right back.
-    Shared by the API and CLI so the skip logic lives in one place.
+    Hidden concepts are skipped, because retries do not go through the policy.
     """
     if not retry_queue:
         return None
@@ -223,9 +195,7 @@ def log_item_shown(session_id: int, item: StudyItem) -> int:
     )
 
 
-#: What the learner sends instead of an answer to decline guessing. A sentinel
-#: rather than an empty string, because a blank submission and a deliberate
-#: "I don't know" mean different things and only one of them is evidence.
+#: Sent when the learner chooses "I don't know", to tell it apart from a blank answer.
 DONT_KNOW = "__dont_know__"
 
 
@@ -234,7 +204,7 @@ def is_dont_know(answer: str) -> bool:
 
 
 def is_correct(answer: str, item: StudyItem) -> bool:
-    """Grade a chosen answer — a letter, the option text, or a typed numeric value."""
+    """Grade a chosen answer: a letter, the option text, or a typed numeric value."""
     answer = answer.strip()
     if is_dont_know(answer):
         return False
@@ -254,7 +224,7 @@ def is_correct(answer: str, item: StudyItem) -> bool:
 
 @dataclass
 class SettleResult:
-    """The log-wide result of settling one answer — the canonical Settle (see
+    """The log-wide result of settling one answer; the canonical Settle (see
     CONTEXT.md). No session-local state: `StudyLoop.settle` folds streak, combo,
     reward, and XP on top of this."""
     correct: bool
@@ -289,7 +259,7 @@ class AnswerOutcome:
     ask_reflection: bool
     stage: str
     #: The explanation was opened before answering, so this answer bought no
-    #: readiness — it is credited to ascent and to the quota, and nothing else.
+    #: readiness; it is credited to ascent and to the quota, and nothing else.
     aided: bool
 
 
@@ -301,20 +271,16 @@ def settle_answer(
     tracker,
     aided: bool = False,
 ) -> SettleResult:
-    """Settle one answer's log-wide effects: the write path shared by both front
-    ends via `StudyLoop`.
+    """Save one answer and everything that follows from it.
 
-    Logs the answer, advances FSRS state, banks quests, records the retry debt,
-    and detects personal-best crossings. Session-local framing (streak, combo,
-    reward, XP) is *not* here — that is per-session state the StudyLoop owns.
+    Updates the log, the FSRS state, quests, the retry queue and personal bests. Streak, combo
+    and XP for the session live in StudyLoop.
     """
     from engine.config import LEECH_LAPSES, MAX_ANSWER_MS
     from engine.quests import settle
 
-    # Clamped once, before it can reach the grade, the log, or the fastest-answer
-    # record. The client reports active time, but an old tab left open still posts
-    # wall clock, and a single 43-hour "answer" both grades Hard and permanently
-    # skews any timing statistic derived from the log.
+    # Clamped before it reaches the grade, the log or the records, since a tab left open would
+    # report hours.
     elapsed_ms = max(0, min(elapsed_ms, MAX_ANSWER_MS))
     declined = is_dont_know(raw_answer)
     correct, grd = grade(raw_answer, elapsed_ms, item, aided=aided)
@@ -326,11 +292,8 @@ def settle_answer(
     )
 
     tracker.refresh()  # re-snapshot baselines if the local day rolled over
-    # Records are earned unaided or not at all. A study trial has the answer on
-    # screen, so it can be "answered correctly" in two seconds — which would take
-    # the fastest-answer record permanently and pad the record run with work that
-    # demonstrated nothing. The same reasoning that keeps scaffolding out of
-    # accuracy keeps it out of the trophy cabinet.
+    # Only unaided answers can set records. With the answer on screen, a "correct" answer takes
+    # two seconds.
     records = (
         tracker.detect(correct, elapsed_ms, answered_today_before)
         if item.stage == teaching.SOLO and not aided
@@ -338,7 +301,7 @@ def settle_answer(
     )
 
     new_state = _apply_schedule(item, correct, grd)
-    # Bank any quest this answer completed — after store.save, so a clean-queue
+    # Bank any quest this answer completed, after store.save, so a clean-queue
     # quest can bank on the very answer that clears the last due review.
     settle()
 
@@ -356,10 +319,8 @@ def settle_answer(
         next_review_days=_days_until(new_state.due),
         why_wrong="" if correct else explanation_for(raw_answer, item),
         ask_mnemonic=no_mnemonic and (not correct or is_leech),
-        # Asked only where it can be answered honestly: a miss on work the learner
-        # actually attempted, with numbered steps to point at. After a study trial
-        # the solution was already on screen, so "which step lost you" has no
-        # meaning, and asking it would train clicking through the prompt.
+        # Only asked after a miss on a problem the learner tried on their own, with numbered
+        # steps to point at.
         ask_reflection=(
             not correct
             and item.stage in teaching.SCHEDULED_STAGES
@@ -370,18 +331,10 @@ def settle_answer(
 
 
 def _apply_schedule(item: StudyItem, correct: bool, grade: int):
-    """Advance the concept's FSRS state for this answer and persist it.
+    """Update the concept's FSRS state for this answer.
 
-    A study trial never touches the schedule (ADR-0013). The worked solution was
-    on screen, so neither outcome is evidence about recall: crediting a correct
-    one would lengthen the interval on a concept that has not been retrieved at
-    all, and that is precisely the inflation the ladder exists to avoid.
-
-    A drill is an extra rep on a card that was *not* due, served only to keep the
-    day's quota payable, so it updates the schedule asymmetrically (ADR-0008): a
-    miss is strong evidence of forgetting and crashes the interval, while getting
-    a still-fresh card right says little and leaves the schedule alone. The failed
-    drill does not advance `reps`, so failing cannot raise rep-confidence.
+    Study items never change the schedule, since the solution was on screen. A drill is a review
+    of a card that was not due, so only a miss changes the schedule.
     """
     from engine.scheduler import store
 
@@ -411,16 +364,10 @@ def _days_until(due) -> int | None:
 def grade(
     answer: str, elapsed_ms: int, item: StudyItem, aided: bool = False
 ) -> tuple[bool, int]:
-    """Return (is_correct, derived FSRS grade) for an answer — purely data-based.
+    """Return (is_correct, FSRS grade) for an answer.
 
-    Response time is consulted at the `solo` stage only, and only when the answer
-    was unaided (ADR-0014). With an explanation on screen — whether the ladder put
-    it there or the learner opened it — the clock cannot distinguish reading from
-    solving from copying, so the item grades on correctness alone: a correct one
-    Good, a miss Again. The schedule learns from unaided timing or not at all.
-
-    Recall cards and multi-step generator problems have different natural response
-    times, so each mode grades speed against its own thresholds.
+    Response time only counts for unaided solo answers, with separate thresholds for cards and
+    problems. Otherwise a correct answer is Good and a miss is Again.
     """
     from engine.config import (
         GRADE_FAST_MS,

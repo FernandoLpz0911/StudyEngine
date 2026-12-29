@@ -1,8 +1,6 @@
-"""The accuracy floor, its coverage backstop, and prerequisite repair.
+"""New concepts stop when accuracy is low, unless the coverage deadline is near.
 
-Three rules that decide what the day is spent on when accuracy has collapsed:
-stop widening the syllabus, but never so long that unseen material is stranded,
-and repair the foundation a miss actually came from.
+Also covers re-testing a weak prerequisite.
 """
 from __future__ import annotations
 

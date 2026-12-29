@@ -1,11 +1,4 @@
-"""Exam pacing: coverage deadline, intro quota, frontier order, drills, taper.
-
-The pacing rules exist because three things went wrong at once (ADR-0007,
-ADR-0008, ADR-0009): reviews starved the frontier so coverage froze, a
-high-accuracy day ran out of quota-payable items and stranded the learner behind
-their own gate, and FSRS scheduled reviews for after the exam. Each is pinned
-here, mostly through the pure functions so no clock or display is involved.
-"""
+"""Exam pacing: coverage deadline, new concepts per day, order, drills and the final weeks."""
 from datetime import date, timedelta
 
 import engine.subjects  # noqa: F401
@@ -130,7 +123,7 @@ class TestExamTaper:
 class TestDrills:
     def test_drills_rotate_instead_of_massing_one_concept(self, db):
         """A correct drill leaves card state alone, so mastery cannot break the
-        tie a second time — without rotation the same concept is served all day."""
+        tie a second time, without rotation the same concept is served all day."""
         concepts = dao.get_concepts(SUBJECT)[:4]
         for concept in concepts:  # make them all seen, so all are drillable
             store.save(store.apply_rating(store.get_or_create(concept.id), 3))
@@ -214,12 +207,8 @@ class TestIntroductionIsNotStarved:
         assert selection.reason == "new", "reviews must not starve the coverage deadline"
 
     def test_the_days_share_does_not_shrink_as_it_is_paid(self, db):
-        """The quota is a share of the backlog at the start of the day.
-
-        Recomputed from the shrinking unseen count it would fall to meet the work
-        already done — ceil(28/13)=3, but after two introductions ceil(26/13)=2,
-        which is what has been done, so the third never happens. One concept a day
-        is lost whenever the division has a remainder.
+        """The daily number is based on the backlog at the start of the day, so it does not
+        shrink as concepts are done.
         """
         exam = dao.local_now().date() + timedelta(days=53)
         dao.set_setting(f"exam_date.{SUBJECT}", exam.isoformat())

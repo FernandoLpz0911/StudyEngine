@@ -1,23 +1,4 @@
-"""Where each distribution's mean and variance *come from*.
-
-Every mean/variance solution used to assert its closed form and substitute:
-
-    E[X] = 1/λ = 1/2.84 = 0.3521
-
-which tells a learner what to type and nothing about why. The learner who found
-this had to search the web mid-session to learn where 1/λ comes from — the exact
-failure the worked solution exists to prevent, and one the app could not see,
-because a solution that is short is not a solution that is wrong.
-
-So each entry derives the result before using it: the integral or the sum, the
-step that collapses it, then the substitution. The closed form still appears — it
-is what gets memorised — but it arrives as a conclusion rather than an assumption.
-
-Attached to `Problem.explain`, which `service.build_item` prefers over the legacy
-`solve.py` registry (ADR-0003). The registry entries stay: they are still
-cross-checked against the graded key by `tests/test_examp.py`, so the safety net
-survives while the explanations move.
-"""
+"""Derivations of each distribution's mean and variance."""
 from __future__ import annotations
 
 from collections.abc import Callable
@@ -43,7 +24,7 @@ def _bernoulli_mean(p: dict, ans: float) -> list[str]:
 def _bernoulli_var(p: dict, ans: float) -> list[str]:
     pp, q = p["p"], 1 - p["p"]
     return [
-        "X² = X here, because 0² = 0 and 1² = 1 — so E[X²] = E[X] = p.",
+        "X² = X here, because 0² = 0 and 1² = 1, so E[X²] = E[X] = p.",
         f"Var(X) = E[X²] − (E[X])² = {_f(pp)} − {_f(pp)}²",
         f"= p(1 − p) = {_f(pp)} × {_f(q)} = {ans}",
     ]
@@ -62,7 +43,7 @@ def _binomial_var(p: dict, ans: float) -> list[str]:
     n, pp, q = p["n"], p["p"], 1 - p["p"]
     return [
         f"X = X₁ + … + X_{n} with the trials independent.",
-        "Variance adds *only* because they are independent — each Var(Xᵢ) = p(1−p).",
+        "Variance adds *only* because they are independent; each Var(Xᵢ) = p(1−p).",
         f"Var(X) = n·p(1−p) = {n} × {_f(pp)} × {_f(q)} = {ans}",
     ]
 
@@ -72,7 +53,7 @@ def _geometric_mean(p: dict, ans: float) -> list[str]:
     return [
         "Condition on the first trial. It succeeds with probability p, ending at 1;",
         "otherwise a trial is spent and the situation is identical again.",
-        "E[X] = 1 + (1−p)·E[X]  ⟹  E[X]·p = 1",
+        "E[X] = 1 + (1−p)·E[X]  =>  E[X]·p = 1",
         f"E[X] = 1/p = 1/{_f(pp)} = {ans}",
     ]
 
@@ -108,7 +89,7 @@ def _negbinomial_var(p: dict, ans: float) -> list[str]:
 def _poisson_mean(p: dict, ans: float) -> list[str]:
     lam = p["lam"]
     return [
-        f"E[X] = Σ_(k≥0) k · e^(−λ)λ^k/k! with λ = {_f(lam)} — the k = 0 term "
+        f"E[X] = Σ_(k≥0) k · e^(−λ)λ^k/k! with λ = {_f(lam)}; the k = 0 term "
         f"vanishes.",
         "Cancel one k and shift the index: = λ · Σ_{k≥1} e^(−λ) λ^(k−1)/(k−1)!",
         "The remaining sum is a full Poisson pmf, so it equals 1.",
@@ -124,7 +105,7 @@ def _poisson_var(p: dict, ans: float) -> list[str]:
         "E[X(X−1)] = Σ k(k−1)·e^(−λ)λ^k/k! = λ² (same index shift, twice).",
         "So E[X²] = λ² + λ.",
         f"Var(X) = (λ² + λ) − λ² = λ = {ans}",
-        "Mean and variance are equal — the signature of a Poisson.",
+        "Mean and variance are equal: the signature of a Poisson.",
     ]
 
 
@@ -208,7 +189,7 @@ def _exponential_var(p: dict, ans: float) -> list[str]:
         "Parts again drops the power by one each time, giving E[X²] = 2/λ².",
         "Var(X) = E[X²] − (E[X])² = 2/λ² − (1/λ)²",
         f"= 1/λ² = 1/{_f(lam)}² = {ans}",
-        f"SD(X) = √Var(X) = 1/λ = {_f(1/lam)} — equal to the mean, which is why "
+        f"SD(X) = √Var(X) = 1/λ = {_f(1/lam)}; equal to the mean, which is why "
         f"the exponential's coefficient of variation is exactly 1.",
     ]
 
@@ -230,7 +211,7 @@ def _gamma_var(p: dict, ans: float) -> list[str]:
         "The exponential waits are independent, so their variances add too.",
         f"Each contributes θ² = {_f(th)}² = {_f(th*th)}.",
         f"Var(X) = αθ² = {_f(a)} × {_f(th*th)} = {ans}",
-        "Note θ enters the variance squared but the mean only once — which is why "
+        "Note θ enters the variance squared but the mean only once, which is why "
         "the coefficient of variation, 1/√α, has no θ in it at all.",
     ]
 
@@ -306,26 +287,15 @@ DERIVATIONS: dict[tuple[str, str], Callable[[dict, float], list[str]]] = {
 def derivation(
     kind: str, ask: str, params: dict, answer: float = 0.0
 ) -> list[str]:
-    """Worked derivation for a moment, or [] when this pair has none.
-
-    `answer` is the graded key, handed to the derivation so it can state the
-    result verbatim rather than re-round its own recomputation. Placed by each
-    derivation rather than patched into the last line afterwards: a trailing
-    remark often contains an "=" too, and rewriting it turned a note about the
-    exponential's standard deviation into a claim that SD equals the variance.
-
-    Empty rather than None so a generator can hand the result straight to
-    `Problem.explain`, where an empty list means "fall back to the registry".
-    """
+    """Steps for a mean or variance, or [] when there is no derivation for it."""
     fn = DERIVATIONS.get((kind, ask))
     if fn is None:
         return []
     try:
         return fn(params, answer)
     except (KeyError, ZeroDivisionError, ValueError, TypeError):
-        # A derivation must never take down the question it explains: a missing
-        # param is a content bug, and falling back to the registry keeps the item
-        # servable while it is fixed.
+        # A missing param should not stop the question from being shown, so fall back to the
+        # plain solution.
         return []
 
 

@@ -1,4 +1,4 @@
-"""availability: the two shared concept-selection predicates (issue #3)."""
+"""availability: the two shared concept-selection predicates."""
 from datetime import UTC, datetime, timedelta
 
 from engine.scheduler.availability import introduced, is_due

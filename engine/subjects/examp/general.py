@@ -1,10 +1,4 @@
-"""Derivations for the general-probability and distribution asks.
-
-`moments.py` covered means and variances; these are the remaining Exam P asks
-whose solution stated a rule and substituted. Counting and conditioning are
-exactly where a memorised formula fails first — nCr and P(A|B) are two lines of
-algebra and a whole way of thinking.
-"""
+"""Derivations for the general probability and distribution questions."""
 from __future__ import annotations
 
 from math import factorial, perm
@@ -31,7 +25,7 @@ def _npr(p: dict, ans: float) -> list[str]:
         f"Fill {r} ordered positions from {n} distinct items.",
         f"The first has {n} choices, the second {n - 1}, and so on.",
         f"= {' × '.join(str(n - i) for i in range(r))} = {num(ans)}",
-        f"Compactly {n}!/({n}−{r})! — the tail cancels the positions never used.",
+        f"Compactly {n}!/({n}−{r})! the tail cancels the positions never used.",
     ]
 
 
@@ -40,7 +34,7 @@ def _multinomial(p: dict, ans: float) -> list[str]:
     return [
         "Arrange all the items as if distinct, then divide out the orderings that "
         "cannot be told apart.",
-        "  n! / (n₁!·n₂!·…) — one factorial per group of identical items.",
+        "  n! / (n₁!·n₂!·…): one factorial per group of identical items.",
         f"= {num(ans)}",
     ]
 
@@ -52,7 +46,7 @@ def _union(p: dict, ans: float) -> list[str]:
     b = p.get("pb", p.get("b"))
     both = p.get("pab", p.get("inter", p.get("both")))
     return [
-        "Adding P(A) + P(B) counts the overlap twice — it lies in both events.",
+        "Adding P(A) + P(B) counts the overlap twice; it lies in both events.",
         f"{num(a)} + {num(b)} = {num(a + b)}",
         f"Subtract the shared part once: {num(a + b)} − {num(both)}",
         f"= {num(ans)}",
@@ -115,7 +109,7 @@ def _arrangement(p: dict, ans: float) -> list[str]:
 def _draw_prob(p: dict, ans: float) -> list[str]:
     return [
         "Count the draws that qualify, then divide by every draw that could have "
-        "happened — both counted the same way (order in both, or order in neither).",
+        "happened, both counted the same way (order in both, or order in neither).",
         f"= {num(ans)}",
         "Mixing an ordered numerator with an unordered denominator is the usual "
         "error here.",

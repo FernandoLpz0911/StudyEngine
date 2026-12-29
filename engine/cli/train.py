@@ -1,10 +1,7 @@
-"""Train the global DKT model on your whole interaction history.
+"""Train the knowledge tracing model on your answer history:
 
-    python -m engine.cli.train [--epochs 50] [--hidden 64]
-
-One model over all subjects: it learns from your interleaved cross-domain log and,
-once it clears the activation gate, drives weak-concept selection in global
-sessions. Until then FSRS handles scheduling — so training early is harmless.
+python -m engine.cli.train [--epochs 50] [--hidden 64]. The model is only used once it has
+enough data and passes its check. Until then FSRS decides.
 """
 from __future__ import annotations
 

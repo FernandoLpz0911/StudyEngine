@@ -99,7 +99,7 @@ def solve_number_theory(kind: str, ask: str, params: dict) -> list[str]:
         yes = b % a == 0
         return [f"a divides b iff b mod a = 0. Here {b} mod {a} = {b % a}.",
                 f"So {a} {'divides' if yes else 'does not divide'} {b} "
-                f"→ {1 if yes else 0}."]
+                f"-> {1 if yes else 0}."]
     if ask == "gcd":
         a, b = params["a"], params["b"]
         return ["Use the Euclidean algorithm (repeated remainders).",

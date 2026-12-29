@@ -1,9 +1,6 @@
-"""HTTP API over the study engine — the backend the web frontend talks to.
+"""HTTP API used by the web frontend.
 
-Thin layer: every endpoint calls the same policy / generator / scheduler /
-analytics code the CLI uses (via engine.service), so behaviour is identical. A
-session holds the interleaving state (last subject, streak, DKT predictions) so
-GET /session/{id}/next reproduces the global study loop one request at a time.
+Every endpoint calls the same code as the CLI, through engine.service.
 """
 from __future__ import annotations
 
@@ -60,9 +57,7 @@ class AnswerIn(BaseModel):
     item_id: int
     answer: str = ""
     elapsed_ms: int = 0
-    #: The learner opened the concept explanation before answering this item.
-    #: Client-reported, because only the client knows whether it was opened —
-    #: which makes it an honesty mechanism, not an enforcement one.
+    #: The learner opened the explanation before answering. Reported by the client.
     aided: bool = False
 
 
@@ -133,9 +128,7 @@ def next_item(session_id: int) -> dict:
 
     step = loop.next()
     if isinstance(step, Done):
-        # The loop already closed the DB session; evict the resident copy so the
-        # ended_at guard applies on the next request (rebuild path) and a
-        # long-running server can't keep serving from the in-memory session.
+        # The loop already closed the session in the database, so drop the copy in memory too.
         _sessions.pop(loop.db_id, None)
         return {"done": True, "summary": {**step.summary, **profile()}}
     return _serve_json(step)
@@ -149,7 +142,7 @@ def _family_for(concept_id: str) -> str | None:
 
 
 def _serve_json(turn: Turn) -> dict:
-    """Render one served item as the /next payload — transport only; the StudyLoop
+    """Render one served item as the /next payload; transport only; the StudyLoop
     has already built, logged, and stored it."""
     from engine.config import LEECH_LAPSES
     item = turn.item
@@ -157,7 +150,7 @@ def _serve_json(turn: Turn) -> dict:
     fmt = latexify if is_generator else (lambda s: s)
     lapses = dao.get_lapses(item.concept_id)
     return {
-        # Leech: repeatedly forgotten — the UI slows the learner down (theory forced
+        # Leech: repeatedly forgotten; the UI slows the learner down (theory forced
         # open, lapse count shown) because more raw reps demonstrably aren't working.
         "leech": lapses >= LEECH_LAPSES,
         "lapses": lapses,
@@ -168,19 +161,18 @@ def _serve_json(turn: Turn) -> dict:
         "subject": item.subject,
         "reason": item.reason,
         "mode": "generator" if is_generator else "recall",
-        # Generator problems are always free response (ADR-0014); recall cards keep
+        # Generator problems are always free response; recall cards keep
         # their options, having no computed answer to type.
         "input_mode": "typed" if is_generator and not item.choices else "choices",
         "question": fmt(item.question),
-        "choices": item.choices,  # raw — compared on grade + echoed back as the answer
+        "choices": item.choices,  # raw; compared on grade + echoed back as the answer
         "note": dao.get_mnemonic(item.concept_id),
         # Theory is authored markdown/LaTeX (rendered client-side); never latexify it.
         "theory": item.theory,
-        # Cold start: not yet learned → the UI opens the explanation up front.
+        # Cold start: not yet learned -> the UI opens the explanation up front.
         "cold": concept_mastery(item.concept_id) < COLD_START_MASTERY,
-        # The teaching ladder (ADR-0013). At `study` the worked solution below is
-        # this problem's own and is shown before answering; at `paired` it solves
-        # a sibling problem stated in `example_statement`.
+        # At `study` this is the solution to this problem, shown before answering. At `paired`
+        # it solves the similar problem in `example_statement`.
         "stage": item.stage,
         "distribution": _family_for(item.concept_id),
         "example": [fmt(s) for s in item.example],
@@ -195,7 +187,7 @@ def submit_answer(body: AnswerIn) -> dict:
         raise HTTPException(404, "unknown session")
     item = loop.items.get(body.item_id)
     if item is None:
-        # Served before a restart — the built item is gone, so it can't be graded.
+        # Served before a restart: the built item is gone, so it can't be graded.
         # The client just asks for the next item on the same (rebuilt) session.
         raise HTTPException(404, "unknown item for this session")
 
@@ -212,7 +204,7 @@ def submit_answer(body: AnswerIn) -> dict:
     fmt = latexify if item.kind != "recall" else (lambda s: s)
     return {
         "is_correct": outcome.correct,
-        "correct_answer": item.correct,  # raw — frontend matches it against a choice
+        "correct_answer": item.correct,  # raw; frontend matches it against a choice
         "grade": outcome.grade,
         "label": GRADE_LABEL[outcome.grade],
         "steps": [fmt(s) for s in item.explain],
@@ -223,7 +215,7 @@ def submit_answer(body: AnswerIn) -> dict:
         "combo": outcome.combo,
         "xp_gained": outcome.xp,
         "next_review_days": outcome.next_review_days,
-        "theory": item.theory,  # authored markdown/LaTeX — rendered client-side, not latexified
+        "theory": item.theory,  # authored markdown/LaTeX; rendered client-side, not latexified
         "why_wrong": outcome.why_wrong,
         "fatigued": fatigued,
         "ask_mnemonic": outcome.ask_mnemonic,
@@ -254,12 +246,9 @@ def get_distribution(
     hi: float | None = None,
     request: Request = None,  # noqa: RUF013 - FastAPI fills this
 ) -> dict:
-    """Sampled density (or mass) for one family, plus the shaded interval's
-    probability when `lo`/`hi` are given.
-
-    Free parameters arrive as arbitrary query keys, since each family has its own,
-    and unknown names are ignored rather than rejected — a stale bookmark should
-    draw the default shape, not a 422.
+    """Points for plotting one distribution, plus the shaded probability when `lo` or `hi` is
+    given. Unknown parameter names are ignored, so an old bookmark still draws the default
+    shape.
     """
     from engine.distributions import FAMILIES, curve
 
@@ -278,9 +267,9 @@ def get_distribution(
 
 @api.get("/ascent/{subject}")
 def get_ascent(subject: str) -> dict:
-    """How far the subject has climbed the teaching ladder — the number guided
+    """How far the subject has climbed the teaching ladder; the number guided
     work moves, kept separate from the projected score, which only unaided work
-    moves (ADR-0014)."""
+    moves."""
     from engine.analytics.ascent import subject_ascent
     return subject_ascent(subject).as_dict()
 
@@ -288,20 +277,14 @@ def get_ascent(subject: str) -> dict:
 @api.get("/slogs/{subject}")
 def get_slogs(subject: str) -> list[dict]:
     """Concepts costing disproportionate time, slowest first. Authoring
-    diagnostic — feeds no schedule, no accuracy and no projection."""
+    diagnostic: feeds no schedule, no accuracy and no projection."""
     from engine.analytics.slog import subject_slogs
     return [s.as_dict() for s in subject_slogs(subject)]
 
 
 @api.post("/reflect")
 def submit_reflection(body: ReflectionIn) -> dict:
-    """Record which worked-solution step the learner first went wrong at.
-
-    Self-explanation after a miss is what turns a shown solution into a read one:
-    naming the step forces the derivation to be worked through rather than
-    dismissed. It is also the only place the log learns *where* a concept breaks
-    rather than that it broke (ADR-0013).
-    """
+    """Record which solution step the learner first went wrong at."""
     dao.record_reflection(body.item_id, body.concept_id, body.step_index)
     return {"ok": True}
 
@@ -369,7 +352,7 @@ def _known_concept_or_404(concept_id: str) -> None:
 
 @api.post("/concepts/{concept_id}/suspend")
 def suspend(concept_id: str) -> dict:
-    """'I know this' — out of rotation until resumed from settings."""
+    """'I know this': out of rotation until resumed from settings."""
     _known_concept_or_404(concept_id)
     dao.suspend_concept(concept_id)
     return {"ok": True}
@@ -377,7 +360,7 @@ def suspend(concept_id: str) -> dict:
 
 @api.post("/concepts/{concept_id}/bury")
 def bury(concept_id: str) -> dict:
-    """'Not today' — hidden until tomorrow, then back automatically."""
+    """'Not today': hidden until tomorrow, then back automatically."""
     _known_concept_or_404(concept_id)
     dao.bury_concept(concept_id)
     return {"ok": True}
@@ -397,7 +380,7 @@ def suspended() -> list[dict]:
 
 @api.post("/exam_date")
 def set_exam_date(body: ExamDateIn) -> dict:
-    """Set or clear a subject's exam date — drives the countdown and daily pace."""
+    """Set or clear a subject's exam date; drives the countdown and daily pace."""
     if body.subject not in SUBJECTS:
         raise HTTPException(422, f"unknown subject '{body.subject}'")
     try:
@@ -409,7 +392,7 @@ def set_exam_date(body: ExamDateIn) -> dict:
 
 @api.get("/gate")
 def gate_status() -> dict:
-    """Is the study gate open, and what would it take to open it (ADR-0005)."""
+    """Is the study gate open, and what would it take to open it."""
     from engine.gate import quota
     return quota.status().as_dict()
 
@@ -426,7 +409,7 @@ def gate_bail() -> dict:
 
 @api.get("/stats")
 def stats() -> dict:
-    """Streak, level, XP, daily-goal progress, reviews waiting — the home HUD."""
+    """Streak, level, XP, daily-goal progress, reviews waiting; the home HUD."""
     return profile()
 
 
@@ -474,9 +457,7 @@ def subject_progress(subject: str) -> dict:
 
 app.include_router(api)
 
-# Serve the built single-page frontend from / when it exists (production / the
-# `python -m engine.cli.app` launcher). Absent in pure-dev use, where Vite serves
-# the UI and proxies /api here — then this mount is simply skipped.
+# Serve the built frontend if it exists. In development Vite serves it instead.
 _DIST = Path(__file__).resolve().parent.parent / "frontend" / "dist"
 if _DIST.is_dir():
     app.mount("/", StaticFiles(directory=_DIST, html=True), name="frontend")

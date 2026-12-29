@@ -23,17 +23,7 @@ CASES = [
 
 
 def _owns_its_solution(kind: str, ask: str, params: dict) -> bool:
-    """Whether this (kind, ask) builds its own worked solution (ADR-0003).
-
-    Asked of the generated problem rather than kept as a list, because migration
-    happens per *ask*: a distribution can derive its variance inline while its
-    other asks still fall back to the registry, and a hand-maintained set of
-    kinds cannot express that.
-
-    Where `Problem.explain` is populated, `service.build_item` never consults the
-    registry, so a divergent solver there is unreachable — there is nothing left
-    for the cross-check to protect.
-    """
+    """Whether this (kind, ask) builds its own worked solution."""
     return bool(generate(kind, ask, params, 0).explain)
 
 
@@ -53,10 +43,8 @@ def test_answer_in_choices_and_has_worked_solution(kind, ask, params):
         )
 
 
-# Naming the tool, or restating its closed form on the right of the ask. Bare
-# equations are fine — "Find P(X = 3)" states the question, "Find Var(X) =
-# E[X²] − (E[X])²" answers it — so only a right-hand side that opens into symbols
-# counts as a leak.
+# "Find P(X = 3)" is fine, but "Find Var(X) = E[X²] − (E[X])²" gives the method away. Only a
+# right-hand side made of symbols counts.
 LEAKS = re.compile(
     r"\busing\b|\bvia\b|\brecall\b|\bverify\b|note that|\bhint\b|\bformula\b"
     r"|\bi\.e\.\b|\bstandardize\b|\bmemoryless\b|\btower\b|law of total"
@@ -68,35 +56,22 @@ LEAKS = re.compile(
 
 @pytest.mark.parametrize("kind,ask,params", CASES)
 def test_statement_gives_no_method_away(kind, ask, params):
-    """A question states the situation and what to find — never how to find it.
-
-    Naming the tool ("using the law of total variance"), restating the closed form
-    inside the ask ("Find E[X²] = Var(X) + (E[X])²"), or supplying an intermediate
-    the learner should derive turns a problem into arithmetic. The real sitting
-    supplies none of it.
-    """
+    """A question says what is given and what to find, not how to find it."""
     for seed in range(6):
         statement = generate(kind, ask, params, seed).statement
         found = LEAKS.search(statement)
-        assert not found, f"{kind}:{ask} hands over '{found.group()}' — {statement}"
+        assert not found, f"{kind}:{ask} hands over '{found.group()}'; {statement}"
 
 
 @pytest.mark.parametrize("kind,ask,params", CASES)
 def test_solver_answer_matches_the_graded_key(kind, ask, params):
-    """The worked solution must reach the same number the answer is graded against.
-
-    Exam P still splits generation from its explanation across `solve.py` (the
-    legacy path being retired, ADR-0003), so the two can silently disagree — the
-    learner is marked wrong and then shown a solution ending in a different value.
-    Nothing else pins them together: the sibling test only checks that a solution
-    exists and that the key is among the choices.
-    """
+    """The worked solution must reach the same number as the graded answer."""
     if _owns_its_solution(kind, ask, params):
-        pytest.skip("owns its worked solution; nothing to diverge from (ADR-0003)")
+        pytest.skip("owns its worked solution; nothing to diverge from")
     for seed in range(12):
         problem = generate(kind, ask, params, seed)
         solved = _solved(kind, ask, problem.params)
         assert solved.answer == pytest.approx(problem.correct_answer, rel=1e-3, abs=1e-3), (
-            f"{kind}:{ask} seed={seed} — solver says {solved.answer}, "
+            f"{kind}:{ask} seed={seed}; solver says {solved.answer}, "
             f"key is {problem.correct_answer}"
         )

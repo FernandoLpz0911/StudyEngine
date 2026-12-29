@@ -1,8 +1,4 @@
-"""MATH 220 problem generators — closed-form ODE and Laplace problems.
-
-Every answer is computed in closed form, so the graded value and the worked
-solution (engine.subjects.diffeq.solve) share one source of truth.
-"""
+"""MATH 220 problems with closed-form answers: ODEs and Laplace transforms."""
 from __future__ import annotations
 
 import math
@@ -24,7 +20,7 @@ def _binary(ans, rng):
 
 @register("separable_growth")
 def gen_separable_growth(ask: str, params: dict, seed: int) -> Problem:
-    """dy/dt = k·y, y(0) = y0  →  y(t) = y0·e^{k t}. Find y(t1)."""
+    """dy/dt = k·y, y(0) = y0  ->  y(t) = y0·e^{k t}. Find y(t1)."""
     rng = np.random.default_rng(seed)
     y0 = round(float(rng.uniform(2, 10)), 1)
     k = round(float(rng.uniform(-0.8, 0.8)), 2)
@@ -50,7 +46,7 @@ def gen_separable_growth(ask: str, params: dict, seed: int) -> Problem:
 
 @register("first_order_linear")
 def gen_first_order_linear(ask: str, params: dict, seed: int) -> Problem:
-    """y' + a·y = b, y(0) = y0  →  y(t) = b/a + (y0 - b/a)·e^{-a t}."""
+    """y' + a·y = b, y(0) = y0  ->  y(t) = b/a + (y0 - b/a)·e^{-a t}."""
     rng = np.random.default_rng(seed)
     a = round(float(rng.uniform(0.3, 1.5)), 2)
     b = round(float(rng.uniform(1, 6)), 1)
@@ -63,7 +59,7 @@ def gen_first_order_linear(ask: str, params: dict, seed: int) -> Problem:
         wrongs = [a / b, b * a, b - a]
         statement = (
             f"For y' + {a}·y = {b}, find the equilibrium solution "
-            f"(the constant value y approaches as t → ∞)."
+            f"(the constant value y approaches as t -> ∞)."
         )
     else:
         ask = "value"
@@ -242,7 +238,7 @@ def gen_euler_method(ask: str, params: dict, seed: int) -> Problem:
 
 @register("laplace_inverse")
 def gen_laplace_inverse(ask: str, params: dict, seed: int) -> Problem:
-    """Invert a standard transform F(s) → f(t), then evaluate f at t0."""
+    """Invert a standard transform F(s) -> f(t), then evaluate f at t0."""
     rng = np.random.default_rng(seed)
     family = ask if ask in ("exp", "sin", "cos") else str(
         rng.choice(["exp", "sin", "cos"])
@@ -333,7 +329,7 @@ def gen_newtonian(ask: str, params: dict, seed: int) -> Problem:
     answer = term
     stmt = (
         f"A {m} kg body falls with linear drag m·v' = m·g − {bdrag}·v "
-        f"(g = 9.8). Find the terminal velocity (v as t → ∞). Round to 3 decimals."
+        f"(g = 9.8). Find the terminal velocity (v as t -> ∞). Round to 3 decimals."
     )
     wrongs = [bdrag / (m * g), m * g, m * g * bdrag]
     return _p("newtonian", "terminal_velocity", stmt, answer, wrongs,

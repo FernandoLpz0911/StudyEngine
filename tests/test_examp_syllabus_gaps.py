@@ -1,9 +1,4 @@
-"""Answer keys for the outcomes the graph reached for but never asked about.
-
-Each key is recomputed by a route the generator did not take — a grid search for
-the mode, scipy's own moments for the Gamma CV, a brute-force rebuild of the joint
-table — so a wrong closed form cannot pass by being typed twice.
-"""
+"""Answers for the generators in syllabus_gaps.py, recomputed independently."""
 from __future__ import annotations
 
 import numpy as np
@@ -31,7 +26,7 @@ class TestCoefficientOfVariation:
 
     @pytest.mark.parametrize("seed", SEEDS)
     def test_the_gamma_scale_cancels(self, seed):
-        """CV = 1/√α, independent of θ — the fact worth carrying into the exam."""
+        """CV = 1/√α, independent of θ: the fact worth carrying into the exam."""
         p = generate("coefficient_of_variation", "cv_gamma", {}, seed)
         assert p.correct_answer == pytest.approx(1 / np.sqrt(p.params["alpha"]), abs=5e-4)
 

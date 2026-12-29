@@ -11,8 +11,7 @@
   color-scheme: dark;
 }
 
-/* Accent themes unlocked by level (see themes.ts). Backgrounds get a faint cast
-   of the accent so a theme changes the whole feel, not just buttons. */
+/* Accent themes unlocked by level (see themes.ts) */
 [data-theme="forest"] { --accent: #34d399; --bg: #0e1412; --surface: #151d19; --surface2: #1d2823; }
 [data-theme="ember"] { --accent: #fb7185; --bg: #15100f; --surface: #1e1717; --surface2: #2a1f1f; }
 [data-theme="violet"] { --accent: #a78bfa; --bg: #110f17; --surface: #18151f; --surface2: #221e2e; }
@@ -61,8 +60,8 @@ code { background: var(--surface2); padding: 1px 6px; border-radius: 4px; }
 .meta { display: flex; align-items: center; gap: 12px; }
 .concept { font-weight: 700; }
 .reason { background: var(--surface2); color: var(--muted); border-radius: 999px; padding: 2px 10px; font-size: 12px; }
-.note { background: var(--surface2); border-left: 3px solid var(--yellow); padding: 8px 12px; border-radius: 6px; font-size: 14px; }
-.note.leech { border-left-color: var(--red); }
+.note { background: var(--surface2); border: 1px solid var(--yellow); padding: 8px 12px; border-radius: 6px; font-size: 14px; }
+.note.leech { border-color: var(--red); }
 .question { font-size: 18px; padding: 8px 0; }
 .choices { display: grid; gap: 10px; }
 .choice {
@@ -92,7 +91,7 @@ code { background: var(--surface2); padding: 1px 6px; border-radius: 4px; }
 }
 .typed-answer input:focus { border-color: var(--accent); outline: none; }
 .done { text-align: center; padding: 48px 0; }
-.theory { background: var(--surface); border-left: 3px solid var(--accent); border-radius: 6px; padding: 8px 12px; font-size: 14px; }
+.theory { background: var(--surface); border-radius: 6px; padding: 8px 12px; font-size: 14px; }
 .theory summary { cursor: pointer; color: var(--accent); font-weight: 600; }
 .theory[open] summary { margin-bottom: 6px; }
 
@@ -110,18 +109,16 @@ code { background: var(--surface2); padding: 1px 6px; border-radius: 4px; }
 /* Exam P question timer */
 .qtimer { margin-left: auto; font-variant-numeric: tabular-nums; font-weight: 700; font-size: 14px; background: var(--surface2); color: var(--muted); border-radius: 999px; padding: 3px 12px; }
 .qtimer.over { background: rgba(251,191,36,0.18); color: var(--yellow); }
-.theory-jit { background: rgba(91,140,255,0.1); border-left: 3px solid var(--accent); border-radius: 6px; padding: 10px 12px; font-size: 14px; }
+.theory-jit { background: rgba(91,140,255,0.1); border-radius: 6px; padding: 10px 12px; font-size: 14px; }
 
-/* Teaching ladder: the worked example shown before the question is answered.
-   Visually distinct from feedback so it reads as instruction, not as a verdict. */
-.example { background: var(--surface); border-left: 3px solid var(--yellow); border-radius: 6px; padding: 10px 12px; font-size: 14px; margin: 10px 0; }
-.example.study { border-left-color: var(--green); }
+/* Teaching ladder */
+.example { background: var(--surface); border: 1px solid var(--yellow); border-radius: 6px; padding: 10px 12px; font-size: 14px; margin: 10px 0; }
+.example.study { border-color: var(--green); }
 .example-head { font-weight: 600; color: var(--muted); margin-bottom: 6px; }
 .example-statement { font-style: italic; color: var(--muted); margin-bottom: 8px; }
 .reason.stage { background: rgba(34,197,94,0.16); color: var(--green); }
 
-/* Declining to guess sits apart from the answer controls — it is not one of the
-   options, it is the refusal to pick one. */
+/* Declining to guess sits apart from the answer controls */
 .dont-know { margin-left: auto; opacity: 0.85; }
 .choices .dont-know { flex-basis: 100%; margin-left: 0; }
 
@@ -131,12 +128,12 @@ code { background: var(--surface2); padding: 1px 6px; border-radius: 4px; }
 .slog-name { font-weight: 600; }
 .chip.warn { background: rgba(251,191,36,0.16); color: var(--yellow); }
 
-/* Self-explanation after a miss: name the step it broke at. */
+/* Self-explanation after a miss */
 .reflect { background: var(--surface); border-radius: 6px; padding: 10px 12px; margin: 8px 0; }
 .reflect-head { font-weight: 600; font-size: 14px; margin-bottom: 8px; }
 .reflect-steps { display: flex; flex-wrap: wrap; gap: 6px; }
 
-/* HUD: streak / level / daily goal — the motivational header */
+/* HUD */
 .hud {
   display: flex; align-items: center; gap: 16px;
   background: var(--surface); border: 1px solid var(--surface2);
@@ -175,7 +172,7 @@ code { background: var(--surface2); padding: 1px 6px; border-radius: 4px; }
 .srow-head { display: flex; justify-content: space-between; align-items: center; font-weight: 600; }
 .combined-pct { font-size: 28px; font-weight: 800; }
 
-/* Hero call-to-action — the dashboard's primary action */
+/* Hero call-to-action */
 .hero-cta {
   display: flex; align-items: center; justify-content: space-between; gap: 16px;
   background: linear-gradient(135deg, rgba(91,140,255,0.18), var(--surface));
@@ -242,7 +239,7 @@ code { background: var(--surface2); padding: 1px 6px; border-radius: 4px; }
 
 .feedback-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 .small-btn { font-size: 13px; padding: 8px 12px; }
-.leeches { margin-top: 10px; border-left: 3px solid var(--red); padding-left: 12px; }
+.leeches { margin-top: 10px; }
 
 /* Knowledge map */
 .map { max-width: 820px; margin: 0 auto; }
@@ -256,18 +253,17 @@ code { background: var(--surface2); padding: 1px 6px; border-radius: 4px; }
 .node { width: 16px; height: 16px; border-radius: 4px; display: inline-block; }
 .node.due { outline: 2px solid var(--yellow); outline-offset: 1px; }
 
-/* Asking for the explanation on a bare item: a deliberate, visible cost. */
+/* Asking for the explanation on a bare item */
 .theory-ask { display: block; width: 100%; text-align: left; opacity: 0.8; }
-.theory.confirm { border-left-color: var(--red, #f87171); }
+.theory.confirm { border-color: var(--red, #f87171); }
 .confirm-head { font-weight: 700; margin-bottom: 4px; }
 .confirm-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
 .btn.danger { background: var(--red, #f87171); color: #1a1a1a; }
-.theory.aided { border-left-color: var(--yellow); }
+.theory.aided { border-color: var(--yellow); }
 .theory-aided-head { font-weight: 600; color: var(--yellow); margin-bottom: 6px; }
-.note.aided-note { border-left-color: var(--yellow); }
+.note.aided-note { border-color: var(--yellow); }
 
-/* Distribution plots. Colours come from the theme variables so an unlocked
-   accent recolours the curves too, and the SVG inherits them for free. */
+/* Distribution plots */
 .dist-plot { display: flex; flex-direction: column; gap: 4px; }
 .dist-svg { width: 100%; height: auto; display: block; touch-action: none; }
 .dist-svg.draggable { cursor: crosshair; }
@@ -317,4 +313,4 @@ code { background: var(--surface2); padding: 1px 6px; border-radius: 4px; }
 .dist-related button { white-space: nowrap; }
 .chip.off-syllabus { opacity: 0.55; }
 .chip.off-syllabus.active { opacity: 1; }
-.note.dist-off { border-left-color: var(--red); font-size: 13px; }
+.note.dist-off { border-color: var(--red); font-size: 13px; }

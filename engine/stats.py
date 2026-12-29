@@ -1,9 +1,4 @@
-"""Learner-progression snapshot: streak, level, XP, daily goal, reviews waiting.
-
-Pure aggregation over the interaction log and FSRS card states — no self-report.
-Both the CLI and the HTTP API render the same profile so the motivational surface
-is identical everywhere.
-"""
+"""Streak, level, XP, daily goal and reviews waiting, all worked out from the answer log."""
 from __future__ import annotations
 
 from engine import settings
@@ -31,11 +26,7 @@ def profile() -> dict:
 
 
 def achievements() -> list[dict]:
-    """Local badges derived purely from the log — milestones worth chasing.
-
-    Each unearned badge carries its progress fraction: "5/7 days" pulls far harder
-    than a grey trophy, so the near-misses are the point of the list.
-    """
+    """Badges earned so far."""
     p = profile()
     bests = dao.personal_bests()
     answered = dao.count_answered_interactions()
@@ -43,14 +34,14 @@ def achievements() -> list[dict]:
     fastest = bests["fastest_ms"]
     # (id, name, desc, current, target); earned == current >= target.
     defs = [
-        ("first_steps", "🎓 First Steps", "Answer your first item", answered, 1),
-        ("century", "💯 Century", "Earn 100 XP", p["xp"], 100),
-        ("level_5", "⭐ Rising", "Reach level 5", p["level"], 5),
-        ("week_warrior", "🔥 Week Warrior", "7-day streak", p["streak_days"], 7),
-        ("sharpshooter", "🎯 Sharpshooter", "10 correct in a row",
+        ("first_steps", "First Steps", "Answer your first item", answered, 1),
+        ("century", "Century", "Earn 100 XP", p["xp"], 100),
+        ("level_5", "Rising", "Reach level 5", p["level"], 5),
+        ("week_warrior", "Week Warrior", "7-day streak", p["streak_days"], 7),
+        ("sharpshooter", "Sharpshooter", "10 correct in a row",
          bests["longest_run"], 10),
-        ("dedicated", "📅 Dedicated", "Study on 30 days", days, 30),
-        ("speed_demon", "⚡ Speed Demon", "Correct in under 3s",
+        ("dedicated", "Dedicated", "Study on 30 days", days, 30),
+        ("speed_demon", "Speed Demon", "Correct in under 3s",
          1 if fastest and fastest < 3000 else 0, 1),
     ]
     return [

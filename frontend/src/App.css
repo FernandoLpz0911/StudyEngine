@@ -43,12 +43,12 @@
 .app-spacer { flex: 1; }
 
 .bell {
+  font-size: 13px;
   position: relative;
   background: var(--surface2);
   border: none;
   border-radius: 8px;
   padding: 6px 10px;
-  font-size: 16px;
   cursor: pointer;
   display: flex;
   align-items: center;
@@ -96,8 +96,7 @@
   }
 }
 
-/* Study gate — the full-screen block. Fills the viewport exactly: the window
-   behind it has no decorations and cannot be scrolled away from. */
+/* Study gate */
 .gate {
   display: flex;
   flex-direction: column;

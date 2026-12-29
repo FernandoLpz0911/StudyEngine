@@ -1,29 +1,8 @@
-"""Slogs: concepts that cost disproportionate *time*.
+"""Finds concepts that take much longer than the rest of the subject.
 
-A leech costs disproportionate *attempts* — it is forgotten over and over. A slog
-is the other pathology, and nothing in the system reported it before: a concept
-answered *correctly* but always slowly. On a timed paper that fails in its own
-way, and it is invisible to accuracy, to FSRS, and to the projected score, all of
-which are indifferent to how long a right answer took.
-
-Two readings, because the fixes differ:
-
-  time-to-understand   slow at the scaffolded rungs — the worked example is not
-                       landing, the theory is unclear, or the statement is
-                       confusing. An authoring problem.
-  time-to-solve        slow unaided — the method is known but not fluent. A
-                       practice problem.
-
-Measured relative to the subject's own median for the same reading, never against
-an absolute threshold: a number that works for an ODE does not work for a
-flashcard, and any constant would need retuning whenever content changed. The
-relative form self-calibrates.
-
-**Diagnostic only.** This feeds no schedule, no accuracy, no mastery, no
-projection and no selection (ADR-0014). It exists to tell the *author* where to
-fix a generator, rewrite a `theory_md`, or split a concept that is doing too much.
-The moment it feeds the study loop it becomes one more thing that can drift out of
-true, and the loop already has enough of those.
+"Time to understand" is slow with a worked example on screen, which usually means the
+explanation needs work. "Time to solve" is slow without help, which means more practice is
+needed. Times are compared with the subject's own median. This is only a report.
 """
 from __future__ import annotations
 
@@ -51,20 +30,14 @@ class Slog:
 
 
 def _median_or_none(values: list[float], min_samples: int) -> float | None:
-    """Median once there is enough of it to mean anything.
-
-    A median of one attempt is that attempt, and flagging a concept as a slog on
-    a single slow answer would mostly report interruptions.
-    """
+    """The median, once there are enough attempts for it to mean anything."""
     return median(values) if len(values) >= min_samples else None
 
 
 def flagged(
     value: float | None, norm: float | None, multiple: float = SLOG_MULTIPLE
 ) -> bool:
-    """Whether a timing sits far enough above its subject's norm to be worth
-    looking at. No norm means no comparison, which is not the same as no problem —
-    it is silence, and silence is the honest answer with nothing to compare to."""
+    """No flag until there is something to compare with."""
     return value is not None and norm is not None and norm > 0 and value >= norm * multiple
 
 
@@ -73,12 +46,7 @@ def subject_slogs(
     multiple: float = SLOG_MULTIPLE,
     min_samples: int = SLOG_MIN_SAMPLES,
 ) -> list[Slog]:
-    """Every concept's time cost, slowest first, with the two flags set.
-
-    Returns all concepts with timing evidence rather than only the flagged ones:
-    the ranking is the useful part, and a report that shows only failures gives no
-    sense of what normal looks like.
-    """
+    """Every concept's time cost, slowest first, with the two flags set."""
     from engine.db import dao
 
     times = dao.stage_times(subject)

@@ -10,19 +10,18 @@ import { unlockedAt } from "../themes";
 import { useActiveElapsed } from "../useActiveElapsed";
 
 const REASON_LABEL: Record<string, string> = {
-  new: "🌱 New",
-  review: "🔄 Review",
-  retry: "↩️ Retry",
+  new: "New",
+  review: "Review",
+  retry: "Retry",
 };
 
-// The teaching ladder (ADR-0013). Shown so it is obvious when an item is teaching
-// rather than testing — a scaffolded correct answer should not feel like a solo one.
+// Labels for the teaching stages.
 const STAGE_LABEL: Record<string, string> = {
-  study: "📘 Learn",
-  paired: "🪜 Guided",
+  study: "Learn",
+  paired: "Guided",
 };
 
-/** The worked example that precedes the question at the study and paired stages. */
+/** The worked example shown before the question at the study and paired stages. */
 function WorkedExample({ item }: { item: NextItem }) {
   if (!item.example?.length) return null;
   const isStudy = item.stage === "study";
@@ -30,8 +29,8 @@ function WorkedExample({ item }: { item: NextItem }) {
     <div className={isStudy ? "example study" : "example"}>
       <div className="example-head">
         {isStudy
-          ? "📘 Worked solution — follow it through, then give the answer below."
-          : "📘 Worked example — same method, different numbers."}
+          ? "Worked solution: follow it through, then give the answer below."
+          : "Worked example with different numbers."}
       </div>
       {item.example_statement && (
         <div className="example-statement"><Tex>{item.example_statement}</Tex></div>
@@ -45,14 +44,10 @@ function WorkedExample({ item }: { item: NextItem }) {
   );
 }
 
-/** The concept explanation on a bare item, behind a confirmation.
- *
- *  Reaching for the explanation mid-problem makes the problem easier than the
- *  exam will be, and the log had no way to know it happened — the answer went in
- *  as unaided evidence. So it is asked for out loud, and it costs: the answer
- *  stops counting toward readiness, and forfeits its XP and combo. Only at the
- *  `solo` stage; at `study` and `paired` the explanation *is* the teaching and is
- *  free. */
+/**
+ * The explanation on a bare question, behind a confirmation. Opening it means the answer
+ * does not count toward readiness, XP or the combo.
+ */
 function GatedTheory({
   theory,
   onOpen,
@@ -70,7 +65,7 @@ function GatedTheory({
     return (
       <div className="theory aided">
         <div className="theory-aided-head">
-          📖 Opened — this answer won't count toward readiness.
+          Opened: this answer won't count toward readiness.
         </div>
         <Markdown>{theory}</Markdown>
         {distribution && (
@@ -92,7 +87,7 @@ function GatedTheory({
         </p>
         <div className="confirm-actions">
           <button className="btn ghost" onClick={() => setAsking(false)}>
-            No — let me try
+            No: let me try
           </button>
           <button className="btn danger" onClick={onOpen}>
             Yes, I'm certain
@@ -103,28 +98,27 @@ function GatedTheory({
   }
   return (
     <button className="btn ghost theory-ask" onClick={() => setAsking(true)}>
-      📖 I need the explanation…
+      I need the explanation…
     </button>
   );
 }
 
-/** Decline to guess. Counts as a miss, but drops the concept a rung straight
- *  away — so saying it is the fast route to being taught, not a way out. */
+/** "I don't know". Counts as a miss, and the next item on this concept comes with help. */
 function DontKnow({ disabled, onPick }: { disabled: boolean; onPick: () => void }) {
   return (
     <button
       type="button"
       className="btn ghost dont-know"
       disabled={disabled}
-      title="Counts as a miss — and gets this concept taught again next time"
+      title="Counts as a miss, and gets this concept taught again next time"
       onClick={onPick}
     >
-      🤷 I don't know
+      I don't know
     </button>
   );
 }
 
-/** After a miss: name the step it broke at, so the solution gets read, not skipped. */
+/** After a miss, ask which step went wrong. */
 function Reflection({
   steps,
   onPick,
@@ -142,8 +136,8 @@ function Reflection({
     return (
       <div className="muted small">
         {picked === null
-          ? "Noted — not sure where it broke."
-          : `Noted — step ${picked + 1}.`}
+          ? "Noted, not sure where it broke."
+          : `Noted; step ${picked + 1}.`}
       </div>
     );
   }
@@ -164,9 +158,7 @@ function Reflection({
   );
 }
 
-// Sent instead of an answer to decline guessing. Must match service.DONT_KNOW —
-// a guess that happens to land is a false positive in the one number every
-// readiness signal is built from, so there has to be a way to say nothing.
+// Sent when the learner does not want to guess. Must match service.DONT_KNOW.
 const DONT_KNOW = "__dont_know__";
 
 const SOUND_KEY = "studyengine.sound";
@@ -179,12 +171,12 @@ function StatsBar({ p }: { p: Profile }) {
   return (
     <div className="hud">
       <span className={p.streak_days ? "hud-streak live" : "hud-streak"}>
-        🔥 {p.streak_days}
+        {p.streak_days}
         <small>day streak</small>
       </span>
       <div className="hud-xp">
         <div className="hud-xp-head">
-          <span>⭐ Lvl {p.level}</span>
+          <span>Lvl {p.level}</span>
           <span className="muted small">
             {p.xp_into_level}/{p.xp_for_next} XP
           </span>
@@ -194,17 +186,17 @@ function StatsBar({ p }: { p: Profile }) {
         </div>
       </div>
       <span className="hud-goal" title="Daily goal">
-        🎯 {p.answered_today}/{p.daily_goal}
+        Today {p.answered_today}/{p.daily_goal}
         {goalPct >= 100 && " ✓"}
       </span>
       {p.freezes > 0 && (
-        <span className="hud-goal" title="Streak freezes — each bridges one missed day">
-          🧊 {p.freezes}
+        <span className="hud-goal" title="Streak freezes: each bridges one missed day">
+          {p.freezes} freezes
         </span>
       )}
       {p.due_count > 0 && (
         <span className="hud-due" title="Reviews waiting">
-          ↩️ {p.due_count}
+          {p.due_count} due
         </span>
       )}
     </div>
@@ -233,7 +225,7 @@ function Summary({
           <div className="muted small">XP earned</div>
         </div>
         <div className="stat">
-          <div className="stat-num">🔥 {s.streak_days}</div>
+          <div className="stat-num">{s.streak_days}</div>
           <div className="muted small">day streak {s.studied_today ? "held" : ""}</div>
         </div>
         <div className="stat">
@@ -243,8 +235,8 @@ function Summary({
       </div>
       <p className={goalHit ? "verdict ok" : "muted"}>
         {goalHit
-          ? `🎯 Daily goal hit (${s.answered_today}/${s.daily_goal})!`
-          : `🎯 ${s.daily_goal - s.answered_today} more to hit today's goal.`}
+          ? `Daily goal hit (${s.answered_today}/${s.daily_goal})!`
+          : `${s.daily_goal - s.answered_today} more to hit today's goal.`}
       </p>
       <button className="btn" onClick={onContinue}>
         {s.due_count > 0 ? `Keep going · ${s.due_count} waiting →` : "Go again →"}
@@ -258,7 +250,7 @@ export default function StudyView({
   lockScope = false,
 }: {
   initialScope?: string;
-  /** Gate mode: the subject is the quota's subject, so switching it is meaningless. */
+  /** In gate mode the subject cannot be changed. */
   lockScope?: boolean;
 }) {
   const [subjects, setSubjects] = useState<Subject[]>([]);
@@ -272,7 +264,7 @@ export default function StudyView({
   const [hint, setHint] = useState("");
   const [hintSaved, setHintSaved] = useState(false);
   const [reflected, setReflected] = useState(false);
-  // Per-item, reset by loadNext: the explanation was opened on *this* problem.
+  // Whether the explanation was opened on this problem. Reset by loadNext.
   const [aided, setAided] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [sound, setSound] = useState(localStorage.getItem(SOUND_KEY) === "1");
@@ -292,8 +284,7 @@ export default function StudyView({
     api.stats().then(setProfile).catch(() => {});
   }, []);
 
-  // Fanfare when XP crosses a level boundary — plus the theme it unlocks, so the
-  // level number pays out something visible.
+  // Show a message on a new level, with the theme it unlocks.
   const prevLevel = useRef<number | null>(null);
   const [levelNote, setLevelNote] = useState<string | null>(null);
   useEffect(() => {
@@ -303,8 +294,8 @@ export default function StudyView({
       const unlocked = unlockedAt(profile.level);
       setLevelNote(
         unlocked.length
-          ? `⭐ Level ${profile.level}! Theme unlocked: ${unlocked.map((t) => t.name).join(", ")} → Settings`
-          : `⭐ Level ${profile.level}!`,
+          ? `Level ${profile.level}! Theme unlocked: ${unlocked.map((t) => t.name).join(", ")} → Settings`
+          : `Level ${profile.level}!`,
       );
     }
     prevLevel.current = profile.level;
@@ -374,26 +365,24 @@ export default function StudyView({
       if (res.is_correct) playCorrect(res.streak);
       else playWrong();
       refreshStats();
-      // Correct answers flow on by themselves; misses wait so the explanation is
-      // read, and a pending mnemonic ask (leech) waits for the input.
+      // Move on by itself after a correct answer. After a miss, wait so the solution can be
+      // read.
       if (res.is_correct && autoAdvance && !res.fatigued && !res.ask_mnemonic) {
         advanceTimer.current = window.setTimeout(() => loadNext(sessionId), AUTO_ADVANCE_MS);
       }
     } catch (e) {
-      // Item lost to a server restart: the session itself is rebuilt server-side,
-      // so just fetch the next item; loadNext restarts only if the session is gone.
+      // The server restarted and lost this item, so fetch the next one.
       if (String(e).includes("404")) loadNext(sessionId);
       else setError(String(e));
     }
   };
 
-  // Keyboard flow: a–d / 1–4 to answer, Enter to advance.
+  // Keys: a-d or 1-4 to answer, Enter to continue.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.target instanceof HTMLInputElement) return;
       if (feedback) {
-        // Enter advances, except while a reflection is still owed — the keyboard
-        // must not be the way around the prompt the button already blocks.
+        // Enter should not skip the question about which step went wrong.
         if (feedback.ask_reflection && !reflected) return;
         if (e.key === "Enter" && sessionId !== null) {
           if (item?.done) startSession(scope);
@@ -479,7 +468,7 @@ export default function StudyView({
           </span>
         ) : (
           <select value={scope} onChange={(e) => setScope(e.target.value)}>
-            <option value="global">🌐 Global (interleaved)</option>
+            <option value="global">Global (interleaved)</option>
             {subjects.map((s) => (
               <option key={s.key} value={s.key}>{s.title}</option>
             ))}
@@ -487,7 +476,7 @@ export default function StudyView({
         )}
         {dktActive && <span className="chip">DKT active</span>}
         <button className="bell" onClick={toggleSound} title="Sound effects">
-          {sound ? "🔊" : "🔇"}
+          {sound ? "Sound on" : "Sound off"}
         </button>
         <button
           className="bell"
@@ -496,7 +485,7 @@ export default function StudyView({
         >
           {autoAdvance ? "⏩" : "⏸"}
         </button>
-        <span className="muted small kbd-hint">a–d / 1–4 · Enter</span>
+        <span className="muted small kbd-hint">a–d / 1-4 · Enter</span>
       </div>
 
       <div className="meta">
@@ -516,17 +505,15 @@ export default function StudyView({
       )}
       {item.leech && (
         <div className="note leech">
-          ⚠️ Leech — missed {item.lapses}× before. Slow down; re-read, then answer.
+          Leech: missed {item.lapses}× before. Slow down; re-read, then answer.
         </div>
       )}
-      {item.note && <div className="note">📝 your note: {item.note}</div>}
+      {item.note && <div className="note">your note: {item.note}</div>}
       <div className="question"><Tex>{item.question}</Tex></div>
       {item.theory &&
         (item.stage === "solo" ? (
-          // Bare item: the explanation costs something, so it is asked for. Note
-          // this deliberately ignores `cold` and `leech` — auto-opening would
-          // spend the penalty on the learner's behalf and, worse, would make the
-          // aided flag meaningless by setting it on nearly every item.
+          // On a bare question the explanation is never opened automatically, because opening
+          // it means the answer does not count.
           <GatedTheory
             key={item.item_id}
             theory={item.theory}
@@ -537,7 +524,7 @@ export default function StudyView({
         ) : (
           <details className="theory" key={item.item_id} open={item.cold || item.leech}>
             <summary>
-              {item.cold ? "📖 Start here — concept explained" : "📖 Learn this concept"}
+              {item.cold ? "Start here: concept explained" : "Learn this concept"}
             </summary>
             <Markdown>{item.theory}</Markdown>
           </details>
@@ -552,7 +539,7 @@ export default function StudyView({
             if (!feedback && typed.trim()) choose(typed.trim());
           }}
         >
-          <div className="muted small">✍️ You know this one — no options. Type the value:</div>
+          <div className="muted small">Type your answer:</div>
           <input
             autoFocus
             inputMode="decimal"
@@ -580,7 +567,7 @@ export default function StudyView({
       {feedback && (
         <div className="feedback">
           <div className={feedback.is_correct ? "verdict ok" : "verdict bad"}>
-            {feedback.is_correct ? "✓ Correct" : `✗ Incorrect — ${feedback.correct_answer}`}
+            {feedback.is_correct ? "✓ Correct" : `✗ Incorrect; ${feedback.correct_answer}`}
             {" · "}
             {feedback.label}
             {feedback.xp_gained > 0 && <span className="reward"> · +{feedback.xp_gained} XP</span>}
@@ -596,7 +583,7 @@ export default function StudyView({
           ))}
           {feedback.aided && (
             <div className="note aided-note">
-              📖 Aided — didn't count toward readiness, and no XP for this one.
+              Aided: didn't count toward readiness, and no XP for this one.
             </div>
           )}
           {feedback.combo_break && (
@@ -609,21 +596,21 @@ export default function StudyView({
             <DistributionFor
               family={feedback.distribution}
               params={feedback.distribution_params}
-              caption="This is the distribution the question was about — with its actual parameters."
+              caption="This is the distribution the question was about, with its actual parameters."
             />
           )}
           {feedback.theory && (
             <details className="theory" open={!feedback.is_correct}>
-              <summary>📖 Concept explanation</summary>
+              <summary>Concept explanation</summary>
               <Markdown>{feedback.theory}</Markdown>
             </details>
           )}
           {feedback.fatigued && (
-            <div className="note">😮‍💨 Accuracy dipping — a short break may help.</div>
+            <div className="note">Accuracy dipping: a short break may help.</div>
           )}
           {feedback.next_review_days !== null && (
             <div className="muted small">
-              ↩️ back in {feedback.next_review_days} day(s)
+              back in {feedback.next_review_days} day(s)
             </div>
           )}
           {feedback.steps.length > 0 && (
@@ -652,10 +639,9 @@ export default function StudyView({
               <button className="btn ghost" onClick={saveHint}>Save hint</button>
             </div>
           )}
-          {hintSaved && <div className="muted">Hint saved — you'll see it next time.</div>}
+          {hintSaved && <div className="muted">Hint saved: you'll see it next time.</div>}
           <div className="feedback-actions">
-            {/* Held until the step is named: a self-explanation you can click past
-                is one that trains clicking past it. */}
+            {/* Wait until a step is chosen. */}
             <button
               className="btn"
               disabled={feedback.ask_reflection && !reflected}
@@ -671,17 +657,17 @@ export default function StudyView({
                 loadNext(sessionId!);
               }}
             >
-              😴 Bury today
+              Bury today
             </button>
             <button
               className="btn ghost small-btn"
-              title="I know this — stop scheduling it (resume from Settings)"
+              title="I know this: stop scheduling it (resume from Settings)"
               onClick={async () => {
                 await api.suspendConcept(item.concept_id!);
                 loadNext(sessionId!);
               }}
             >
-              ✋ I know this
+              I know this
             </button>
           </div>
         </div>

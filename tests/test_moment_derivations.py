@@ -1,13 +1,4 @@
-"""Mean and variance must be *derived*, not asserted.
-
-The failure this pins: `E[X] = 1/λ = 1/2.84 = 0.3521` is a correct solution that
-teaches nothing, and the app could not see the problem — a short solution is not a
-wrong one, so nothing failed. The learner had to search the web mid-session to
-find where 1/λ comes from.
-
-So a moment's solution must show the integral or the sum it came from, and every
-distribution the syllabus names must actually offer both moments to ask about.
-"""
+"""Mean and variance solutions must show where the formula comes from."""
 from __future__ import annotations
 
 import pytest
@@ -98,12 +89,7 @@ class TestSolutionsShowTheirWorking:
 
 
 class TestTheAnswerIsAttachedToTheRightQuantity:
-    """A derivation may end with a remark, and a remark often contains an "=".
-
-    Patching "the last line containing =" once turned the exponential's closing
-    note into `SD(X) = 1/λ = 0.124` while 0.124 was the *variance* — a solution
-    that is confidently wrong about the thing the learner came to understand.
-    """
+    """A closing remark can contain an "=", so look for the last line that states the result."""
 
     @pytest.mark.parametrize("kind", NAMED)
     @pytest.mark.parametrize("ask", ["mean", "variance"])
@@ -171,7 +157,7 @@ class TestTheNewVarianceKeysAreRight:
 
 class TestDerivationsNeverBreakTheQuestion:
     def test_a_missing_parameter_falls_back_rather_than_raising(self):
-        """Content bugs must not take down the item they explain — an empty
+        """Content bugs must not take down the item they explain; an empty
         explanation falls back to the legacy registry."""
         assert derivation("exponential", "mean", {}) == []
         assert derivation("nonsense", "mean", {"lam": 1}) == []

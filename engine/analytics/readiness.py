@@ -1,11 +1,7 @@
-"""Data-based readiness/progress metrics for the dashboard.
+"""Readiness numbers for the dashboard.
 
-A concept's mastery blends three measured signals — never self-reported:
-  - accuracy: measured fraction-correct on recent attempts,
-  - retention: current FSRS recall probability (decays as a review goes overdue),
-  - confidence: how many times it has been reviewed, capped at MASTERY_TARGET_REPS.
-
-Subject readiness is the exam-weight-weighted average of concept mastery.
+A concept's mastery combines recent accuracy, how likely it is to be remembered now, and how
+many times it has been answered. A subject's readiness is the average weighted by exam weight.
 """
 from __future__ import annotations
 
@@ -38,14 +34,9 @@ def mastery_score(
 
 
 def _retention_now(cs: CardState, now: datetime, since: datetime | None = None) -> float:
-    """Current recall probability from FSRS; 0.5 prior before stability is known.
+    """Current recall probability from FSRS, or 0.5 before stability is known.
 
-    `since` overrides the decay origin. Readiness measures decay from the last
-    *unaided* answer (ADR-0014), not from the last review of any kind: FSRS is
-    right to reset its clock whenever a card is seen, but a guided review
-    demonstrated nothing about unaided recall, and crediting it let a run of
-    worked examples walk the projected score up on its own — +1.4 marks across
-    18 concepts, measured.
+    `since` changes the date the decay starts from. Readiness uses the last unaided answer.
     """
     if cs.stability and (origin := (since or cs.last_review)):
         if origin.tzinfo is None:
@@ -56,12 +47,7 @@ def _retention_now(cs: CardState, now: datetime, since: datetime | None = None) 
 
 
 def unaided_retention(concept_id: str, cs: CardState, now: datetime) -> float:
-    """Recall probability credited only as far as the last unaided answer.
-
-    A concept never answered unaided has demonstrated nothing to decay from, so
-    it scores zero rather than the 0.5 prior — the prior exists for a card whose
-    stability is unknown, not for one whose learner has never been tested on it.
-    """
+    """Recall probability since the last unaided answer, or zero if there has not been one."""
     last_solo = dao.last_solo_review(concept_id)
     if last_solo is None:
         return 0.0
@@ -69,15 +55,7 @@ def unaided_retention(concept_id: str, cs: CardState, now: datetime) -> float:
 
 
 def concept_mastery(concept_id: str, now: datetime | None = None) -> float:
-    """Measured competence, unaided in all three factors (ADR-0014).
-
-    Accuracy, retention *and* rep-confidence all read solo evidence only. Leaving
-    any one of them scaffolded makes mastery "unaided except in the term nobody is
-    looking at" — which is exactly how the retention hole survived the first pass.
-    Guided work is credited by [[ascent]] instead; mastery's whole job now is to
-    answer readiness questions (rest this concept? drill it? count it mastered?),
-    and every one of those must be answered by unaided evidence.
-    """
+    """Accuracy, retention and number of reviews combined, using only unaided answers."""
     now = now or datetime.now(UTC)
     cs = store.get_or_create(concept_id)
     accuracy = dao.get_concept_accuracy(concept_id, window=MASTERY_ACCURACY_WINDOW)
@@ -87,12 +65,9 @@ def concept_mastery(concept_id: str, now: datetime | None = None) -> float:
 
 
 def mastery_bar(concept_id: str, subject: str) -> float:
-    """The mastery a concept must reach to count as mastered, given its reach.
+    """The mastery a concept needs to count as mastered.
 
-    Not one flat threshold for a leaf and a gateway alike: a foundation carries
-    every concept above it, so the standard scales with downstream reach the same
-    way the teaching ladder's accuracy bar does (ADR-0013). `MASTERY_THRESHOLD`
-    stays the floor, so nothing gets an easier bar than before.
+    Higher for concepts that others build on.
     """
     from engine.service import concept_reach
     from engine.teaching import required_accuracy
@@ -132,9 +107,8 @@ def subject_readiness(subject: str) -> dict:
     readiness = weighted_mastery / weight_sum if weight_sum else 0.0
     stats = dao.subject_stats(subject)
     seen = sum(1 for r in rows if r["reps"] > 0)
-    # Exam pace only counts concepts the policy can still serve: an indefinitely
-    # suspended never-studied concept is not coverable and must not inflate the
-    # daily quota (symmetric with policy treating suspended prereqs as introduced).
+    # A suspended concept that was never studied will not be served, so it should not add to the
+    # daily pace.
     suspended = dao.suspended_concept_ids()
     coverable_unseen = sum(
         1 for c, r in zip(concepts, rows, strict=True)
@@ -158,11 +132,7 @@ def subject_readiness(subject: str) -> dict:
 
 
 def _exam_countdown(subject: str, unseen: int) -> dict:
-    """Deadline framing: days to the exam and the new-concept pace it implies.
-
-    A visible per-day pace turns an abstract syllabus into a daily quota — and an
-    approaching exam date is the honest urgency no synthetic streak can match.
-    """
+    """Days to the exam and how many new concepts per day that means."""
     exam = dao.get_exam_date(subject)
     if exam is None:
         return {"exam_date": None, "days_left": None, "pace_new_per_day": None}

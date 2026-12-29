@@ -1,29 +1,9 @@
-"""Which teaching stage a concept is owed: study it, pair it, or solve it alone.
+"""Decides how much help a concept gets.
 
-A test-only loop teaches nothing to a learner who cannot yet retrieve. Eighteen
-attempts at one concept left its FSRS stability at 0.0 — every answer a coin
-flip, every interval crashed back under a day, no retention accumulating. What
-was missing is an instructional step: something that happens between "missed it"
-and "here it is again tomorrow".
-
-So an item is served at one of three stages, and the stage is *derived* from the
-log rather than stored, for the same reason resting is (see `availability`): a
-stored flag has to be maintained, and it goes stale the moment the evidence moves.
-
-  study   the worked solution is shown *first*, then the same problem is answered
-          from it. A study trial is not evidence about the learner and never
-          reaches FSRS or accuracy — it is the teaching, not the test.
-  paired  a fully worked example of a different instance is shown, then a fresh
-          problem is solved unaided. Scaffolded, so it advances the schedule but
-          is excluded from measured accuracy.
-  solo    the bare problem. The only stage that measures anything.
-
-Keeping `solo` the sole contributor to accuracy is what stops the ladder from
-inflating readiness: a projected score built from scaffolded answers would
-measure how well the learner can copy a solution.
-
-Pure functions over primitives — no database, no engine imports beyond config —
-so every promotion and demotion rule is unit-testable.
+`study` shows the solution first and asks for the answer after it. `paired` shows a similar
+solved problem. `solo` shows only the question. The stage is worked out from recent attempts
+every time. A concept moves up when its accuracy at the current stage reaches its bar, and goes
+back to `study` after repeated misses or an "I don't know".
 """
 from __future__ import annotations
 
@@ -57,7 +37,7 @@ class Attempt:
     stage: str
     correct: bool
     #: The learner declined to guess. A miss either way, but unambiguous about
-    #: *why* — a wrong answer could be a slip, this could not be.
+    #: *why*; a wrong answer could be a slip, this could not be.
     dont_know: bool = False
 
 
@@ -67,18 +47,7 @@ def required_accuracy(
     bonus: float = PREREQ_ACCURACY_BONUS,
     saturation: int = PREREQ_REACH_SATURATION,
 ) -> float:
-    """The bar this concept must clear, raised by how much is built on top of it.
-
-    A foundation carries every concept above it: shaky conditional probability
-    does not cost its own marks, it costs Bayes, conditional expectation, and the
-    double-expectation identity as well. So the standard scales with downstream
-    reach — the same number the frontier is already ordered by — rather than
-    being one flat threshold for a leaf and a gateway alike.
-
-    Saturating rather than linear: past a handful of dependents the concept is
-    already "foundational", and an unbounded ramp would demand accuracy no honest
-    measurement reaches.
-    """
+    """The accuracy this concept needs. Higher when more concepts build on it."""
     if saturation <= 0:
         return min(0.99, floor + bonus)
     return min(0.99, floor + bonus * min(1.0, reach / saturation))
@@ -93,17 +62,12 @@ def _accuracy(attempts: Sequence[Attempt], stages: Sequence[str]) -> float | Non
 
 
 def solo_accuracy(attempts: Sequence[Attempt]) -> float | None:
-    """Measured accuracy — unscaffolded attempts only."""
+    """Measured accuracy: unscaffolded attempts only."""
     return _accuracy(attempts, MEASURED_STAGES)
 
 
 def _trailing_misses(attempts: Sequence[Attempt]) -> int:
-    """Consecutive misses at the head of the history, ignoring study trials.
-
-    Study trials are excluded because failing one means the solution was misread,
-    not that the concept was forgotten — and counting them would let the
-    remediation keep re-triggering itself.
-    """
+    """Misses in a row, counting from the latest attempt and ignoring study items."""
     misses = 0
     for attempt in attempts:
         if attempt.stage == STUDY:
@@ -123,20 +87,10 @@ def is_stuck(
     min_reps: int = STUCK_MIN_REPS,
     stability_floor: float = STUCK_STABILITY_DAYS,
 ) -> bool:
-    """Whether testing this concept again would just be another coin flip.
+    """Whether the concept should go back to its worked solution.
 
-    Three signals, because they catch different failures:
-
-    - a *don't-know* is immediate: the learner has said plainly that nothing is
-      there to retrieve, which is better evidence than any inference the log
-      could make, and waiting for two more of them wastes two items proving
-      something already stated;
-    - a run of consecutive wrong answers is an acute break — the concept is not
-      available right now and a fourth attempt will not make it available;
-    - many reps whose stability never leaves the floor is the chronic case, the
-      treadmill this module exists for. Reps alone are not enough: a concept can
-      legitimately need many reviews. It is reps *plus* a schedule that has
-      learned nothing *plus* accuracy under its own bar.
+    Either it was just missed several times in a row, or many reviews have not raised its
+    stability.
     """
     if attempts and attempts[0].dont_know:
         return True
@@ -151,35 +105,12 @@ def is_stuck(
 
 
 def graduated_from_paired(paired_accuracy: float | None, required: float) -> bool:
-    """Whether the scaffold has been earned away.
-
-    Promotion out of `paired` cannot wait on solo accuracy, because a concept
-    held at `paired` never produces a solo attempt — the bar it must clear would
-    be measured from evidence the stage itself prevents. So it is judged at the
-    rung it is standing on, against that concept's own `required` accuracy.
-
-    That makes promotion and demotion the *same* comparison rather than a streak
-    rule going up and an accuracy rule coming down (ADR-0014). A fixed streak
-    ignored the bar entirely, so a gateway concept graduated on exactly the same
-    evidence as a leaf — two correct guided answers once released a concept whose
-    unaided accuracy was 0.64 against a requirement of 0.92.
-
-    A `paired` item is easier than a `solo` one, so clearing 0.92 here is a
-    weaker test than clearing it unaided. That is accepted deliberately: a second,
-    higher scaffolded threshold would be one more number to justify, and the
-    concept still has to hold its bar unaided afterwards or it falls straight back.
-    """
+    """Whether accuracy at the current stage is high enough to move up."""
     return paired_accuracy is not None and paired_accuracy >= required
 
 
 def _study_exhausted(attempts: Sequence[Attempt], cap: int = MAX_CONSECUTIVE_STUDY) -> bool:
-    """Whether consecutive study trials have hit their cap.
-
-    A failed study trial normally repeats — re-reading a solution you could not
-    reproduce is exactly the right response. But an unbounded repeat is a dead
-    end that never returns the concept to testing, so after `cap` in a row the
-    ladder moves on regardless and lets the scaffolded attempt find the gap.
-    """
+    """Whether there have been too many study items in a row."""
     head = attempts[:cap]
     return len(head) == cap and all(a.stage == STUDY for a in head)
 
@@ -192,16 +123,7 @@ def stage_for(
     solo_acc: float | None = None,
     paired_acc: float | None = None,
 ) -> str:
-    """The stage this concept is owed next. `attempts` is most-recent-first.
-
-    `solo_acc` and `paired_acc` are the guessing-corrected rates at those rungs,
-    passed in rather than counted from `attempts` so that the correction is
-    applied once, in the DAO, over a window wider than the stage history.
-
-    Order matters: the study-trial follow-up is resolved before the stuck check,
-    or a concept that entered remediation on a run of misses would be pinned in
-    `study` by that same run for as long as the window remembers it.
-    """
+    """The stage this concept needs next. `attempts` is most recent first."""
     if reps == 0 and not attempts:
         return STUDY  # a first contact is a worked example, not a test you fail
 

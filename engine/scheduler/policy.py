@@ -19,13 +19,10 @@ class Selection:
 
 
 def downstream_reach(concepts: list[Concept]) -> dict[str, int]:
-    """How many concepts each one transitively unlocks.
+    """How many concepts each one unlocks, directly or not.
 
-    Exam weight says how much a concept is worth; reach says how much is stuck
-    behind it. Ranking the frontier on weight alone strands the gateways — on
-    Exam P every high-weight distribution sits behind a low-weight one — so the
-    deep layers open only in the last days of the coverage window, which is
-    exactly when there is no time left to space them.
+    Many high-weight topics in Exam P sit behind low-weight ones, so ranking new concepts by
+    weight alone opens them too late.
     """
     children: dict[str, list[str]] = {}
     for concept in concepts:
@@ -54,20 +51,15 @@ def _frontier_key(concept: Concept, reach: dict[str, int]) -> tuple[int, int]:
 
 
 def _intro_owed(subject: str) -> int:
-    """Brand-new concepts the coverage deadline still wants from today (ADR-0007)."""
+    """Brand-new concepts the coverage deadline still wants from today."""
     from engine.analytics import pace
     return pace.intro_owed(subject)
 
 
 def _paced(subject: str) -> bool:
-    """Whether this subject's introductions are governed by a coverage deadline.
+    """Whether new concepts in this subject follow a coverage deadline.
 
-    With an exam date the deadline sets the pace in both directions: it is a floor
-    on a busy day and equally a ceiling on a quiet one. Racing ahead would spend
-    the new-per-day cap the moment the review queue empties, which is the review
-    flood the cap exists to prevent — and it would leave a wall of first exposures
-    all maturing at once. Subjects with no exam date keep the old behaviour: the
-    frontier opens freely whenever nothing is due.
+    Without an exam date they open whenever nothing is due.
     """
     from engine.db import dao
     return dao.get_exam_date(subject) is not None
@@ -76,8 +68,7 @@ def _paced(subject: str) -> bool:
 def _rested(concept: Concept, cs: CardState) -> bool:
     """Whether this concept is strong enough to skip reviewing for now.
 
-    Checked only for cards that are otherwise due, so the mastery read costs
-    nothing on the far larger set that is not.
+    Only called for cards that are due, to save the query.
     """
     from engine.analytics.readiness import concept_mastery
     from engine.config import MASTERY_TARGET_REPS, REST_MASTERY, REST_STOP_DAYS
@@ -101,15 +92,7 @@ def _running_ahead(subject: str) -> bool:
 
 
 def _coverage_backstop(subject: str) -> bool:
-    """Whether the coverage deadline is now close enough to override the floor.
-
-    The accuracy floor protects consolidation, but coverage is the one part of
-    readiness that cannot be repaired late (ADR-0007) — a concept never introduced
-    is worth only the guessing floor, and held-back introductions would quietly
-    become permanent for a learner whose accuracy never recovers. So the floor
-    yields inside `COVERAGE_BACKSTOP_DAYS` of the deadline and the deadline
-    resumes driving introductions regardless.
-    """
+    """Whether the coverage deadline is close enough to ignore the accuracy floor."""
     from engine.analytics.pace import coverage_deadline
     from engine.config import COVERAGE_BACKSTOP_DAYS
 
@@ -120,16 +103,9 @@ def _coverage_backstop(subject: str) -> bool:
 
 
 def _above_accuracy_floor(subject: str) -> bool:
-    """Whether recent unaided accuracy is high enough to take on new material.
+    """Whether recent unaided accuracy is high enough to add new concepts.
 
-    Introducing a concept to a learner answering at 40% widens the surface of the
-    same guessing: every new concept becomes several near-term reviews competing
-    with the ones already not being retained, and the marks lost to that crowding
-    outweigh the marks a first exposure adds. The mirror of `_running_ahead` —
-    the same evidence, read as a floor rather than a ceiling.
-
-    Too little evidence reads as "no objection": a subject with a handful of
-    answers has not demonstrated a problem, and the frontier is how it gets any.
+    With only a few answers so far, the answer is yes.
     """
     from engine.config import ACCURACY_FLOOR, AHEAD_WINDOW
     accuracy = dao.recent_accuracy(subject, AHEAD_WINDOW)
@@ -142,21 +118,10 @@ def _may_introduce(subject: str) -> bool:
 
 
 def prereq_repair(concept: Concept) -> Concept | None:
-    """The prerequisite to re-test *before* re-testing the concept that missed.
+    """The prerequisite to re-test before the concept that was just missed.
 
-    A miss is often not about the concept on screen. Conditional expectation
-    fails because conditional probability is shaky, and another attempt at
-    conditional expectation practises the failure rather than the cause — which is
-    how a concept accumulates eighteen reps without its stability ever leaving the
-    floor (ADR-0013).
-
-    Depth one only. Following the chain down would walk the session away from the
-    material the exam actually asks about, and the prerequisite's own miss will
-    open the next step down on its own if it is really the problem.
-
-    Returns None unless some prerequisite is *weaker* than the concept that just
-    missed: if the foundation is the stronger of the two, the miss belongs to the
-    concept and re-testing the prereq is a detour.
+    Returns None unless some prerequisite is weaker than that concept. Only looks one level
+    down, so the session stays on topic.
     """
     from engine.analytics.readiness import concept_mastery
 
@@ -178,30 +143,17 @@ def prereq_repair(concept: Concept) -> Concept | None:
 
 
 def _new_budget_left() -> bool:
-    """Whether today's cap on newly introduced concepts still has room.
-
-    Every new concept turns into several near-term reviews, so an uncapped first
-    session floods the queue days later. The frontier simply closes for the day
-    once the cap is hit; reviews are never limited.
-    """
+    """Whether today's cap on new concepts still has room. Reviews are never limited."""
     from engine import settings
     return dao.count_new_concepts_today() < settings.get_int("new_per_day")
 
 
 def select_next(subject: str) -> Selection | None:
-    """Pick the next concept to study for `subject`, with the reason it was chosen.
+    """Pick the next concept to study for `subject`, and why.
 
-    A concept is available once all its prerequisites have been seen at least once.
-
-    Introductions the coverage deadline owes today come first, then overdue reviews
-    (ranked by recall urgency × exam weight), then the frontier if the daily cap
-    still has room. Reviews used to preempt the frontier unconditionally, which
-    silently froze coverage: with early reinforcement capping intervals at a day,
-    the seen concepts are due again every morning and the frontier is never reached
-    (ADR-0007).
-
-    Introductions are additionally held under the accuracy floor (ADR-0013), which
-    outranks the deadline's own pace until the coverage backstop takes over.
+    New concepts the coverage deadline needs today come first, then overdue reviews ranked by
+    urgency times exam weight, then other new concepts if the daily cap has room. New ones used
+    to wait for every review to finish, which meant they were never reached.
     """
     concepts = dao.get_concepts(subject)
     states = {c.id: store.get_or_create(c.id) for c in concepts}
@@ -238,22 +190,16 @@ def select_next(subject: str) -> Selection | None:
         return Selection(best_new(), "new")
     if overdue:
         return Selection(max(overdue, key=lambda x: x[0])[1], "review")
-    # The deadline's pace is a ceiling only while the plan is being kept to. With
-    # the day's scheduled work done and accuracy running high, the rest of the
-    # syllabus is better met early than waited for.
+    # With the day's work done and accuracy high, new concepts can open ahead of the deadline.
     if can_introduce and (not _paced(subject) or _running_ahead(subject)):
         return Selection(best_new(), "new")
     return None
 
 
 def select_drill(subject: str) -> Selection | None:
-    """The weakest concept worth an extra, off-schedule rep.
+    """The weakest concept worth an extra review.
 
-    Supply of quota-payable items is due reviews plus retries, so only *wrong*
-    answers regenerate it — answer everything correctly and the day runs dry with
-    the quota unpaid and the desktop still locked. Drills top the day back up, and
-    aim at the lowest measured mastery, which is also the highest-value thing to be
-    practising (ADR-0008).
+    Used when nothing is due but the day's quota is not met yet.
     """
     from engine.analytics.projection import concept_p_exam
 
@@ -267,11 +213,9 @@ def select_drill(subject: str) -> Selection | None:
         return None
 
     def marks_at_stake(concept: Concept) -> float:
-        """Marks a perfect concept would add over leaving it where it is.
+        """Marks gained if this concept were perfect.
 
-        Lowest mastery alone ignores what a concept is worth: a weight-3 concept
-        at 0.70 carries three times the marks of a weight-1 at 0.50, so practising
-        the weaker one is the worse use of a limited day (ADR-0012).
+        A weight-3 concept at 0.70 is worth more practice than a weight-1 at 0.50.
         """
         return concept.exam_weight * (1.0 - concept_p_exam(concept.id, now))
 
@@ -288,16 +232,12 @@ def select_global(
     mode: str = "weak",
     p_correct: dict[str, float] | None = None,
 ) -> Selection | None:
-    """Pick the next item across all subjects — interleaved global spaced repetition.
+    """Pick the next item across all subjects.
 
-    mode="weak": prioritise the most-forgotten / lowest-mastery due review, weighted
-    by exam weight (or a new concept when nothing is due). mode="confidence": pick
-    the due review you are most likely to answer correctly — a warm-up / cool-down
-    confidence builder. `avoid_subject` is down-weighted so consecutive items come
-    from different subjects.
-
-    When `p_correct` is given (DKT predictions per concept), it replaces the FSRS
-    mastery estimate for ranking — so the trained global model drives selection.
+    "weak" takes the due review with the lowest mastery, weighted by exam weight. "confidence"
+    takes the one most likely to be answered correctly, for warming up and cooling down.
+    `avoid_subject` is ranked lower so subjects alternate. `p_correct` replaces the FSRS
+    estimate when the trained model is in use.
     """
     from engine.analytics.readiness import concept_mastery
     from engine.config import INTERLEAVE_PENALTY
@@ -328,9 +268,8 @@ def select_global(
                 continue
             cs = states[concept.id]
             if cs.reps == 0:
-                # The accuracy floor is per subject, so it is applied per subject
-                # here rather than to the merged pool: one subject going badly
-                # must not freeze the frontier of the others (ADR-0013).
+                # Applied per subject, so one weak subject does not stop new concepts in the
+                # others.
                 if may_introduce.setdefault(subject, _may_introduce(subject)):
                     frontier.append(concept)
             elif is_due(cs.reps, cs.due, now, suppressed=False):
@@ -346,7 +285,7 @@ def select_global(
         )
 
     # A subject with an exam date owes introductions on a schedule; those come
-    # before reviews, or the coverage deadline is never met (ADR-0007).
+    # before reviews, or the coverage deadline is never met.
     owed = {s for s in subjects if _intro_owed(s) > 0}
     behind = [c for c in frontier if c.subject in owed]
     if behind and _new_budget_left():

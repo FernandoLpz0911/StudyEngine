@@ -1,9 +1,7 @@
-"""Interactive study loop: python -m engine.cli.study --subject diffeq [--n 10].
+"""Study in the terminal:
 
-Every item is objectively auto-graded — generator problems against their computed
-answer, recall concepts against the correct multiple-choice option. There is no
-self-rating: correctness plus response time alone derive the FSRS grade. Progress
-persists in the SQLite database between runs.
+python -m engine.cli.study --subject diffeq [--n 10]. Answers are graded automatically and
+progress is saved between runs.
 """
 from __future__ import annotations
 
@@ -20,14 +18,14 @@ from engine.subjects import SUBJECTS
 
 
 def _print_hud() -> None:
-    """Streak / level / daily goal banner — the 'where you stand' pull on entry."""
+    """Streak / level / daily goal banner; the 'where you stand' pull on entry."""
     p = stats.profile()
     bar_len = 16
     filled = round(bar_len * p["xp_into_level"] / p["xp_for_next"])
     xp_bar = "█" * filled + "░" * (bar_len - filled)
-    streak = f"🔥 {p['streak_days']}-day streak" if p["streak_days"] else "no streak yet"
+    streak = f"{p['streak_days']}-day streak" if p["streak_days"] else "no streak yet"
     print(
-        f"\n{streak}  ·  ⭐ Lvl {p['level']}  [{xp_bar}] "
+        f"\n{streak}  ·  Lvl {p['level']}  [{xp_bar}] "
         f"{p['xp_into_level']}/{p['xp_for_next']} XP"
     )
     goal = f"{p['answered_today']}/{p['daily_goal']}"
@@ -37,11 +35,11 @@ def _print_hud() -> None:
     from engine.quests import todays_quests
     for q in todays_quests():
         mark = "✓" if q["done"] else f"{q['progress']}/{q['target']}"
-        print(f"   {q['name']} — {q['desc']}  [{mark}]  +{q['bonus_xp']} XP")
+        print(f"   {q['name']}: {q['desc']}  [{mark}]  +{q['bonus_xp']} XP")
 
 
 def _print_summary(label: str, answered: int, correct: int) -> None:
-    """End-of-session card — the peak-end moment that decides if they come back."""
+    """End-of-session card: the peak-end moment that decides if they come back."""
     if answered == 0:
         print("\nNo items this session.")
         return
@@ -50,18 +48,18 @@ def _print_summary(label: str, answered: int, correct: int) -> None:
     print(f"\n=== {label} ===")
     print(f"{correct}/{answered} correct  ·  {acc}%")
     streak_line = (
-        f"🔥 {p['streak_days']}-day streak held"
+        f"{p['streak_days']}-day streak held"
         if p["streak_days"]
         else "streak starts tomorrow if you return"
     )
-    print(f"⭐ Lvl {p['level']}  ({p['xp_into_level']}/{p['xp_for_next']} XP)  ·  {streak_line}")
+    print(f"Lvl {p['level']}  ({p['xp_into_level']}/{p['xp_for_next']} XP)  ·  {streak_line}")
     if p["answered_today"] >= p["daily_goal"]:
-        print(f"🎯 Daily goal hit ({p['answered_today']}/{p['daily_goal']}).")
+        print(f"Daily goal hit ({p['answered_today']}/{p['daily_goal']}).")
     else:
         left = p["daily_goal"] - p["answered_today"]
-        print(f"🎯 {left} more to hit today's goal.")
+        print(f"{left} more to hit today's goal.")
     if p["due_count"]:
-        print(f"↩️  {p['due_count']} review(s) still waiting — one more round?")
+        print(f" {p['due_count']} review(s) still waiting: one more round?")
 
 
 def _prompt(text: str) -> str:
@@ -72,29 +70,20 @@ def _prompt(text: str) -> str:
 
 
 def _print_example(item: service.StudyItem) -> None:
-    """Show the worked example the teaching stage attached, if any (ADR-0013).
-
-    At `study` it is this problem's own solution, so the framing says to work
-    through it and then reproduce the answer. At `paired` it is a solved sibling,
-    stated first so it is obvious the numbers are not the ones being asked about.
-    """
+    """Show the worked example for this stage, if there is one."""
     if not item.example:
         return
     if item.stage == teaching.STUDY:
-        print("   📘 Worked solution — follow it through, then give the answer:")
+        print("   Worked solution: follow it through, then give the answer:")
     else:
-        print("   📘 Worked example (different numbers):")
+        print("   Worked example (different numbers):")
         print(f"      {item.example_statement}")
     for step in item.example:
         print(f"      · {step}")
 
 
 def _ask_reflection(item: service.StudyItem, item_id: int) -> None:
-    """After a miss, have the learner name the step it broke at.
-
-    Answering "where" is what makes the printed solution get read instead of
-    scrolled past, and it is the only record of where a concept fails.
-    """
+    """After a miss, ask which step went wrong."""
     print("   Which step first went wrong? (number, or Enter for 'not sure')")
     raw = _prompt("   Step: ").strip()
     step: int | None = None
@@ -109,26 +98,25 @@ def _run_item(loop: StudyLoop, turn: Turn) -> service.AnswerOutcome:
     typed = not item.choices
     print(f"\n[{item.concept_name}]  {item.question}")
     if typed:
-        print("   ✍️  no options this time — you know this one; type the value")
-    # Leech: repeatedly forgotten — slow down and re-read; more raw reps aren't working.
+        print("   ✍️  no options this time: you know this one; type the value")
+    # Leech: repeatedly forgotten; slow down and re-read; more raw reps aren't working.
     from engine.config import LEECH_LAPSES
     lapses = dao.get_lapses(item.concept_id)
     leech = lapses >= LEECH_LAPSES
     if leech:
-        print(f"   ⚠️  leech — missed {lapses}× before. Slow down; re-read first.")
-    # Cold start: not yet learned (never seen / never correct / low mastery) — give
+        print(f"    leech: missed {lapses}× before. Slow down; re-read first.")
+    # Cold start: not yet learned (never seen / never correct / low mastery); give
     # the explanation up front so it isn't a blind guess.
     from engine.analytics.readiness import concept_mastery
     from engine.config import COLD_START_MASTERY
     cold = concept_mastery(item.concept_id) < COLD_START_MASTERY
-    # Only auto-shown where the explanation *is* the teaching. On a bare item it
-    # has to be asked for, and it costs (ADR-0014) — printing it unbidden would
-    # spend that cost on the learner's behalf.
+    # On a bare item the explanation has to be asked for, because opening it means the answer
+    # does not count.
     if (cold or leech) and item.theory and item.stage != teaching.SOLO:
-        print(f"   📖 Start here: {item.theory}")
+        print(f"   Start here: {item.theory}")
     note = dao.get_mnemonic(item.concept_id)
     if note:
-        print(f"   📝 your note: {note}")
+        print(f"   your note: {note}")
     _print_example(item)
     for letter, choice in zip(LETTERS, item.choices, strict=False):
         print(f"   {letter}) {choice}")
@@ -150,13 +138,13 @@ def _run_item(loop: StudyLoop, turn: Turn) -> service.AnswerOutcome:
         )
         if confirm.strip().lower() == "y":
             aided = True
-            print(f"   📖 {item.theory}")
+            print(f"   {item.theory}")
     elapsed_ms = int((time.monotonic() - start) * 1000)
     if raw.strip() in {"?", "idk"}:
         raw = service.DONT_KNOW
 
     outcome = loop.settle(turn.item_id, raw, elapsed_ms, aided=aided)
-    verdict = "✓ Correct" if outcome.correct else f"✗ Incorrect — answer: {item.correct}"
+    verdict = "✓ Correct" if outcome.correct else f"✗ Incorrect; answer: {item.correct}"
     print(f"{verdict}   [{GRADE_LABEL[outcome.grade]}, {elapsed_ms / 1000:.1f}s]")
     # Numbered, because the reflection prompt asks which one broke.
     for n, step in enumerate(item.explain, start=1):
@@ -168,15 +156,15 @@ def _run_item(loop: StudyLoop, turn: Turn) -> service.AnswerOutcome:
     # Surface the concept explanation right or wrong (skip if it was already shown
     # as the up-front cold-start / leech intro).
     if item.theory and not cold and not leech:
-        print(f"   📖 {item.theory}")
+        print(f"   {item.theory}")
     for record in outcome.records:
         print(f"   {record}")
     if outcome.aided:
-        print("   📖 Aided — no readiness credit, no XP for this one.")
+        print("   Aided, no readiness credit, no XP for this one.")
     if outcome.next_review_days is not None:
-        print(f"   ↩️  back in {outcome.next_review_days} day(s)")
+        print(f"    back in {outcome.next_review_days} day(s)")
 
-    # A leech needs a reformulation, not more reps — ask for the hint even after a
+    # A leech needs a reformulation, not more reps; ask for the hint even after a
     # correct answer while none is saved.
     if outcome.ask_mnemonic:
         hint = _prompt("Add a hint for next time (Enter to skip): ").strip()
@@ -186,10 +174,9 @@ def _run_item(loop: StudyLoop, turn: Turn) -> service.AnswerOutcome:
 
 
 def _print_run_framing(outcome: service.AnswerOutcome, prev_tier: str) -> str:
-    """Print the combo-break / reward / tier lines for one answer; return the tier.
+    """Print the combo and reward lines for one answer and return the new tier.
 
-    The tier prints only when it changes, so the caller threads the previous tier
-    through and takes back the new one.
+    The tier is only printed when it changes.
     """
     if outcome.combo_break:
         print(f"   {outcome.combo_break}")
@@ -205,7 +192,7 @@ def _fatigue_note(recent: list[bool], warned: bool) -> bool:
     from engine.config import FATIGUE_THRESHOLD, FATIGUE_WINDOW
     w = recent[-FATIGUE_WINDOW:]
     if not warned and len(w) >= FATIGUE_WINDOW and sum(w) / len(w) < FATIGUE_THRESHOLD:
-        print("   😮‍💨 accuracy dipping — a short break may help retention.")
+        print("   accuracy dipping: a short break may help retention.")
         return True
     return warned
 
@@ -233,24 +220,23 @@ def run(subject: str, n: int) -> None:
         prev_tier = _print_run_framing(outcome, prev_tier)
 
     _print_summary(
-        f"{info.title} — session done", step.summary["answered"], step.summary["correct"]
+        f"{info.title}: session done", step.summary["answered"], step.summary["correct"]
     )
 
 
 def run_global(n: int) -> None:
-    """Interleaved spaced repetition across every subject — the unified default.
+    """Study across every subject, which is the default.
 
-    Pulls the weakest due item from any subject, down-weighting the subject just
-    studied so the queue interleaves. Opens and closes with confidence builders,
-    and slips one in after two misses in a row to pace toward ~85% success.
+    Takes the weakest due item from any subject, alternating between them. Starts and ends with
+    easier ones, and adds one after two misses in a row.
     """
     load_all()
     loop = StudyLoop.start("global", n)
-    print("\n=== StudyEngine — Global Interleaved Session ===")
+    print("\n=== StudyEngine: Global Interleaved Session ===")
     print("Weakest-first across all subjects, interleaved. Start optimizing.")
     _print_hud()
     if loop.dkt_active:
-        print("DKT active — selection driven by the trained global model.")
+        print("DKT active: selection driven by the trained global model.")
 
     prev_tier = ""
     fatigued = False
@@ -265,14 +251,14 @@ def run_global(n: int) -> None:
             builder = " · confidence builder"
         else:
             builder = ""
-        label = SUBJECTS[item.subject].title.split("—")[0].strip()
+        label = SUBJECTS[item.subject].title.split(":")[0].strip()
         print(f"\n--- item {loop.index}/{n}  [{label}]{builder} ---", end="")
         outcome = _run_item(loop, step)
         fatigued = _fatigue_note(loop.recent, fatigued)
         prev_tier = _print_run_framing(outcome, prev_tier)
 
     _print_summary(
-        f"Global session — {step.summary['subjects']} subject(s)",
+        f"Global session: {step.summary['subjects']} subject(s)",
         step.summary["answered"], step.summary["correct"],
     )
     print("Run `python -m engine.cli.dashboard` to see your map light up.")

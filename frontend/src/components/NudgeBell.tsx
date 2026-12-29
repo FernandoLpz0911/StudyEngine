@@ -6,12 +6,11 @@ const STREAK_NUDGE_KEY = "studyengine.streaknudge";
 const STREAK_NUDGE_HOUR = 18;
 const POLL_MS = 60_000;
 
-/** Header bell: live "reviews waiting" badge + opt-in browser nudges.
- *
- * Local-first — no push server. While the tab is open it polls /stats and, if the
- * learner enabled it, fires one desktop notification per fresh batch of due
- * reviews (the open-loop pull back into the app). A CLI cron job covers nudges
- * while the app is closed (engine.cli.remind). */
+/**
+ * Header bell with the number of reviews waiting. If enabled, it sends a browser
+ * notification when new reviews are due while the tab is open. engine.cli.remind covers the
+ * rest.
+ */
 export default function NudgeBell() {
   const [due, setDue] = useState(0);
   const [streak, setStreak] = useState(0);
@@ -22,12 +21,12 @@ export default function NudgeBell() {
     if (!on || count === 0 || Notification.permission !== "granted") return;
     if (count <= lastNotified.current) return;
     lastNotified.current = count;
-    const tail = days ? ` Keep your ${days}-day streak alive 🔥` : "";
+    const tail = days ? ` Keep your ${days}-day streak alive ` : "";
     new Notification("StudyEngine", { body: `${count} review(s) waiting.${tail}` });
   }, [on]);
 
-  // Evening loss-aversion nudge: streak alive but nothing answered today — the
-  // one notification worth interrupting for. Fires at most once per local day.
+  // In the evening, remind once if nothing has been answered today and there is a streak to
+  // lose.
   const notifyStreakAtRisk = useCallback((days: number, answeredToday: number) => {
     if (!on || days === 0 || answeredToday > 0) return;
     if (Notification.permission !== "granted") return;
@@ -37,7 +36,7 @@ export default function NudgeBell() {
     if (localStorage.getItem(STREAK_NUDGE_KEY) === today) return;
     localStorage.setItem(STREAK_NUDGE_KEY, today);
     new Notification("StudyEngine", {
-      body: `🔥 Your ${days}-day streak dies at midnight — one quick session saves it.`,
+      body: `Your ${days}-day streak dies at midnight; one quick session saves it.`,
     });
   }, [on]);
 
@@ -74,11 +73,11 @@ export default function NudgeBell() {
     <button
       className={on ? "bell on" : "bell"}
       onClick={toggle}
-      title={on ? "Reminders on — click to mute" : "Enable review reminders"}
+      title={on ? "Reminders on: click to mute" : "Enable review reminders"}
     >
-      {on ? "🔔" : "🔕"}
+      {on ? "Reminders on" : "Reminders off"}
       {due > 0 && <span className="bell-badge">{due}</span>}
-      {streak > 0 && <span className="bell-streak">🔥{streak}</span>}
+      {streak > 0 && <span className="bell-streak">{streak} days</span>}
     </button>
   );
 }

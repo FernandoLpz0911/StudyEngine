@@ -1,9 +1,4 @@
-"""Registry mapping a generator `kind` to its worked-solution step list.
-
-Each generator subject registers a solver under the kinds it produces, so the CLI
-can show a deterministic worked solution for any subject without knowing which one
-it came from.
-"""
+"""Registry mapping a generator `kind` to its worked solution steps."""
 from __future__ import annotations
 
 from collections.abc import Callable
@@ -15,9 +10,7 @@ _solvers: dict[str, Solver] = {}
 def register_solver(kind: str) -> Callable[[Solver], Solver]:
     """Decorator registering a solver `fn(kind, ask, params) -> steps` for `kind`.
 
-    Kinds are global here too, so a collision silently shows one subject's worked
-    solution for another subject's problem. Refused for the same reason the
-    generator registry refuses it.
+    Raises if the kind is already taken, so one subject cannot show another's solution.
     """
     def decorator(fn: Solver) -> Solver:
         existing = _solvers.get(kind)

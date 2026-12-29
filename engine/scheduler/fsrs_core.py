@@ -1,9 +1,4 @@
-"""FSRS-5 forgetting curve — pure NumPy, cross-tested against py-fsrs.
-
-The stability/difficulty updates are delegated to the ``fsrs`` library; this
-module only exposes the retrievability curve and its inverse, used for urgency
-ranking in the policy.
-"""
+"""The FSRS-5 forgetting curve in NumPy, tested against py-fsrs."""
 from __future__ import annotations
 
 DECAY: float = -0.5
@@ -11,10 +6,7 @@ FACTOR: float = 19.0 / 81.0  # guarantees R(S, S) = 0.90 exactly
 
 
 def retrievability(elapsed_days: float, stability: float) -> float:
-    """Probability of recall after `elapsed_days` given current stability.
-
-    R(0, S) = 1.0; R(S, S) = 0.90 by definition of stability.
-    """
+    """Probability of recall after `elapsed_days` given current stability."""
     if stability <= 0:
         return 0.0
     return float((1.0 + FACTOR * elapsed_days / stability) ** DECAY)

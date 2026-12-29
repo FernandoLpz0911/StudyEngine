@@ -27,14 +27,7 @@ def _scheduler(
 
 
 def desired_retention(days_to_exam: int | None) -> float:
-    """Target recall probability, ramped up as an exam approaches (ADR-0009).
-
-    FSRS optimises for the long run and knows nothing about a sitting, so left
-    alone it will space a concept to come due after the exam. Raising the target
-    shortens every interval, trading extra reviews for everything being fresh on
-    the one day it is measured. Linear between the two ends: no cliff where the
-    day's review count suddenly doubles.
-    """
+    """Target recall probability. Rises over the last weeks before an exam."""
     if days_to_exam is None or days_to_exam >= EXAM_TAPER_DAYS:
         return TARGET_RETENTION
     if days_to_exam <= 0:
@@ -89,14 +82,7 @@ def apply_rating(
     subject: str | None = None,
     count_rep: bool = True,
 ) -> CardState:
-    """Run a py-fsrs review and return the updated card state (not yet persisted).
-
-    `subject` supplies the exam date that tapers the target retention and clamps
-    the next review to fall on or before the sitting. `count_rep=False` applies the
-    schedule change without advancing `reps` — used by a failed drill, which is
-    real evidence of forgetting but must not inflate the rep-confidence term that
-    the mastery score (and so the exam target) is built on (ADR-0008).
-    """
+    """Apply a review with py-fsrs and return the new card state, without saving it."""
     days_to_exam = _days_to_exam(subject)
     scheduler = _current_scheduler(days_to_exam)
     updated, _ = scheduler.review_card(_to_fsrs_card(card_state), Rating(rating))
@@ -161,16 +147,7 @@ def _days_to_exam(subject: str | None) -> int | None:
 def _clamp_to_exam(
     due: datetime | None, subject: str | None, days_to_exam: int | None
 ) -> datetime | None:
-    """Never schedule a review for after the last day it could be served.
-
-    A card whose next review falls past the sitting is, for this purpose, a card
-    that is never reviewed again — the interval is optimal for remembering it next
-    year and useless for remembering it in September (ADR-0009).
-
-    The cutoff is the day *before* the exam, not the exam itself: the gate is
-    suppressed from the eve through the end of exam day so the learner sleeps and
-    sits it, so a review landing on exam day is one that never happens.
-    """
+    """Move a review that would land after the exam to the day before it."""
     if due is None or days_to_exam is None or days_to_exam <= 0:
         return due
     now = datetime.now(UTC) if due.tzinfo else datetime.now()

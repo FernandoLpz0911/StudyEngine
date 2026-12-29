@@ -51,9 +51,8 @@ class TestBonus:
 
 class TestSettleOnAnswer:
     def test_answering_banks_completed_quests_without_a_quest_view(self, db):
-        # Max out every draw-independent quest signal purely through the answer
-        # path (12 fast corrects: speed_five, sharp_ten, overachiever all done),
-        # then check the bonus was banked without ever calling /quests or the HUD.
+        # 12 fast correct answers finish every quest that could be drawn. The bonus must be
+        # saved without calling /quests.
         from engine import settings
         settings.set_value("daily_goal", 1)
         settings.set_value("new_per_day", 20)

@@ -1,11 +1,4 @@
-"""Plottable distribution shapes, and where they are allowed to appear.
-
-The curves come from the same `scipy.stats` objects the generators grade with, so
-these tests check the translation from exam parameterisation to scipy's — the
-place a plot could quietly disagree with the grader — and the one rule that keeps
-the feature from undoing the session's work: a plot must never appear beside an
-unanswered bare question.
-"""
+"""Distribution plots, and where they are allowed to appear."""
 from __future__ import annotations
 
 import math
@@ -48,10 +41,7 @@ class TestCatalogue:
 
 
 class TestSyllabusScope:
-    """Checked against the SOA Exam P syllabus (May 2026) and the official sample
-    questions: 277 pages of questions and 190 of solutions contain zero mentions of
-    lognormal, Pareto, Weibull or chi-square, and the syllabus excludes chi-square
-    and moment generating functions by name."""
+    """These are not in the May 2026 syllabus or in SOA's sample questions."""
 
     SOA_NAMED = {
         "binomial", "geometric", "hypergeometric", "negbinomial", "poisson",
@@ -68,8 +58,7 @@ class TestSyllabusScope:
             assert not dist.FAMILIES[key].off_syllabus, key
 
     def test_unnamed_families_are_flagged(self):
-        """Kept for their shapes and for Exam FAM/STAM, but labelled so they do not
-        quietly consume study time before this sitting."""
+        """Families that are not on the syllabus must be labelled."""
         for key in self.NOT_NAMED:
             assert dist.FAMILIES[key].off_syllabus, key
 
@@ -82,10 +71,7 @@ class TestSyllabusScope:
                 assert c.exam_weight == 0, c.id
 
     def test_topic_weights_sit_inside_the_soa_ranges(self, db):
-        """SOA publishes General Probability 23-30%, Univariate 44-50%,
-        Multivariate 23-30%. exam_weight drives both the projected score and what
-        gets drilled, so a split outside these ranges aims practice at the wrong
-        third of the paper."""
+        """SOA publishes General Probability 23-30%, Univariate 44-50%, Multivariate 23-30%."""
         cs = [c for c in dao.get_concepts("examp") if c.exam_weight > 0]
         total = sum(c.exam_weight for c in cs)
         ranges = {"gp.": (23, 30), "uv.": (44, 50), "mv.": (23, 30)}
@@ -102,8 +88,8 @@ class TestSyllabusScope:
 
 
 class TestTeachingContent:
-    """Recognition is the skill the exam tests — the algebra is worthless once the
-    wrong family has been picked — so every family carries what it models, cases,
+    """Recognition is the skill the exam tests, the algebra is worthless once the
+    wrong family has been picked, so every family carries what it models, cases,
     the phrase that gives it away, and where it sits among its neighbours."""
 
     def test_every_family_is_complete(self):
@@ -119,7 +105,7 @@ class TestTeachingContent:
                 assert p.effect, f"{key}.{p.name}"
 
     def test_related_links_point_at_real_families(self):
-        """A dead link in the map is worse than no map — it sends a learner
+        """A dead link in the map is worse than no map; it sends a learner
         looking for a relationship that is not there."""
         for key, f in dist.FAMILIES.items():
             for r in f.related:
@@ -239,10 +225,8 @@ class TestApi:
 
 class TestNoLeakIntoTheQuestion:
     def test_the_served_item_names_a_family_but_carries_no_parameters(self, db):
-        """The bare statement rule (ADR-0010). Naming the family is fine — the
-        concept name already says "Normal distribution" — but the *problem's*
-        parameters beside an unanswered question would hand over the setup, and a
-        shaded region would hand over the answer.
+        """The family can be named, but the problem's parameters and shaded area would give the
+        answer away.
         """
         with _client() as c:
             sid = c.post("/api/session", json={"scope": "examp"}).json()["session_id"]

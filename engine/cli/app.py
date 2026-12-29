@@ -1,9 +1,7 @@
-"""Launch the full graphical app: python -m engine.cli.app.
+"""Launch the app:
 
-One command serves the built React UI and the API from a single FastAPI process
-and opens it in your browser — no separate frontend dev server, no second
-terminal. If the frontend has not been built yet, it is built once with npm
-(requires Node); thereafter the prebuilt bundle is reused.
+python -m engine.cli.app. Serves the built frontend and the API from one process and opens the
+browser. Builds the frontend first if needed, which requires Node.
 """
 from __future__ import annotations
 
@@ -34,13 +32,7 @@ def _newest_source_mtime() -> float:
 
 
 def _is_stale() -> bool:
-    """Whether the built bundle predates the sources it was built from.
-
-    Existence alone is not the question. A bundle that exists but is older than
-    the code is worse than no bundle at all: the app launches, looks healthy, and
-    silently serves the previous build — so a change appears not to have worked
-    and the search goes looking in the backend.
-    """
+    """Whether the frontend build is older than its source, in which case it has to be rebuilt."""
     built = _DIST / "index.html"
     return not built.exists() or built.stat().st_mtime < _newest_source_mtime()
 
@@ -92,9 +84,7 @@ def main() -> None:
     print(f"StudyEngine running at {url}  (Ctrl-C to stop)")
     if args.reload:
         print("Reloading on changes under engine/.")
-    # A long-running process serves the route table it started with, so backend
-    # edits are invisible until it is restarted — the frontend's staleness check
-    # has no equivalent here, and a missing endpoint looks like a broken feature.
+    # A running server does not pick up backend edits, so it has to be restarted.
     uvicorn.run(
         "engine.api:app",
         host=args.host,

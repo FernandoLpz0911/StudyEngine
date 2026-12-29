@@ -1,20 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 /**
- * Time actually spent working on the current question.
- *
- * Wall clock from serve to answer is not that: leaving a tab open overnight once
- * logged a single answer at 43 hours, which FSRS reads as an agonisingly slow
- * recall and punishes with a shortened interval. This accumulates only while the
- * page is visible and the window focused.
- *
- * Deliberately *not* idle-on-no-input. An Exam P question is minutes of thinking
- * with a pen and no keyboard, and pausing through that would under-count exactly
- * the questions that take the most work.
+ * Time spent on the current question. Only counts while the page is visible and focused. It
+ * keeps counting without any typing, because most of the work is on paper.
  */
 
-// Ticks longer than this are a suspended laptop or a throttled background timer,
-// not thinking time, so only the tick itself is dropped and counting resumes.
+// A tick longer than this means the laptop was asleep, so it is dropped.
 const MAX_TICK_MS = 2000;
 const TICK_MS = 250;
 
@@ -40,8 +31,7 @@ export function useActiveElapsed(frozen: boolean): {
     }
   }, []);
 
-  // Fold in whatever has elapsed before the page goes away, and restart the clock
-  // when it comes back so the gap between is never counted.
+  // Add the time so far before the page is hidden, and restart the clock when it is back.
   useEffect(() => {
     const onChange = () => settle();
     document.addEventListener("visibilitychange", onChange);

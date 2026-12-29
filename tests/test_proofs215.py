@@ -1,4 +1,4 @@
-"""MATH 215 generator answer keys — recomputed independently across many seeds."""
+"""MATH 215 generator answer keys: recomputed independently across many seeds."""
 from math import comb, factorial, gcd, perm
 
 import engine.subjects  # noqa: F401  (registers generators)

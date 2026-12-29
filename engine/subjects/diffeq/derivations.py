@@ -1,10 +1,4 @@
-"""Where each differential-equations result comes from.
-
-Almost every solution here stated a standard form and evaluated it — `ω = √(k/m)`,
-`L{e^(at)} = 1/(s−a)` — which is exactly the memorisable half. The half that
-transfers is why the form is what it is: the characteristic equation behind the
-frequency, the defining integral behind the transform.
-"""
+"""Derivations for the differential equations results."""
 from __future__ import annotations
 
 import math
@@ -40,7 +34,7 @@ def _pop_exp(p: dict, ans: float) -> list[str]:
     p0, r, t = p["p0"], p["r"], p["t1"]
     return [
         f"P' = {num(r)}P says growth is proportional to the population itself.",
-        "Separating and integrating gives P = P₀·e^(rt) — constant *proportional* "
+        "Separating and integrating gives P = P₀·e^(rt); constant *proportional* "
         "growth, which is what makes it exponential rather than linear.",
         f"P({num(t)}) = {num(p0)}·e^({num(r)}·{num(t)}) = {num(ans)}",
     ]
@@ -134,7 +128,7 @@ def _mixing(p: dict, ans: float) -> list[str]:
         f"In: {num(r)}·{num(cin)} = {num(r * cin)} per unit time.",
         f"Out: the tank is well mixed, so concentration is A/{num(vol)} and the "
         f"outflow carries {num(r)}·A/{num(vol)}.",
-        f"A' = {num(r * cin)} − ({num(r / vol)})A — linear, with equilibrium "
+        f"A' = {num(r * cin)} − ({num(r / vol)})A; linear, with equilibrium "
         f"{num(cin * vol)}.",
         f"A({num(t)}) = {num(ans)}",
     ]
@@ -146,7 +140,7 @@ def _terminal(p: dict, ans: float) -> list[str]:
     return [
         "mv' = mg − bv: gravity pulls down, drag resists in proportion to speed.",
         "Terminal velocity is where the two balance, so v' = 0.",
-        f"mg = bv  ⟹  v = mg/b = {num(m)}·9.8/{num(b)}",
+        f"mg = bv  =>  v = mg/b = {num(m)}·9.8/{num(b)}",
         f"= {num(ans)}",
     ]
 
@@ -156,7 +150,7 @@ def _velocity_t(p: dict, ans: float) -> list[str]:
     m, b, t = p["m"], p["bdrag"], p["t1"]
     return [
         "mv' = mg − bv is linear; write it as v' + (b/m)v = g.",
-        f"v(t) = (mg/b)·(1 − e^(−bt/m)) starting from rest — the terminal value "
+        f"v(t) = (mg/b)·(1 − e^(−bt/m)) starting from rest; the terminal value "
         f"{num(m * 9.8 / b)} approached exponentially.",
         f"v({num(t)}) = {num(ans)}",
     ]
@@ -176,7 +170,7 @@ def _second_order(p: dict, ans: float) -> list[str]:
     return [
         f"Try y = e^(rt) in y'' {signed(pp)}y' {signed(q)}y = 0.",
         "Every term carries e^(rt), which never vanishes, so divide it out:",
-        f"  r² {signed(pp)}r {signed(q)} = 0  — the characteristic equation.",
+        f"  r² {signed(pp)}r {signed(q)} = 0: the characteristic equation.",
         f"Factoring gives r = {num(r1)} and r = {num(r2)}.",
         _roots_note(r1, r2),
         f"The requested root is {num(ans)}",
@@ -192,7 +186,7 @@ def _char_complex(p: dict, ans: float) -> list[str]:
         f"Discriminant = {num(pp)}² − 4·{num(q)} = {num(disc)} < 0, so the roots "
         f"are complex.",
         f"r = (−{num(pp)} ± i√{num(-disc)})/2 = {num(alpha)} ± {num(beta)}i",
-        f"y = e^({num(alpha)}t)(c₁cos {num(beta)}t + c₂sin {num(beta)}t) — the real "
+        f"y = e^({num(alpha)}t)(c₁cos {num(beta)}t + c₂sin {num(beta)}t); the real "
         f"part sets the growth, the imaginary part the oscillation.",
         f"The requested part is {num(ans)}",
     ]
@@ -258,7 +252,7 @@ def _undet_trig(p: dict, ans: float) -> list[str]:
         f"Differentiating twice multiplies by −{num(w)}², so the bracket is "
         f"{num(q)} − {num(w)}² = {num(denom)}.",
         f"A = {num(f0)}/{num(denom)} = {num(ans)}",
-        "As the forcing frequency approaches √q the denominator vanishes — that is "
+        "As the forcing frequency approaches √q the denominator vanishes; that is "
         "resonance.",
     ]
 
@@ -327,7 +321,7 @@ def _vib_amp(p: dict, ans: float) -> list[str]:
 def _rlc_natural(p: dict, ans: float) -> list[str]:
     ind, cap = p["ind"], p["cap"]
     return [
-        "An LC loop obeys L·q'' + q/C = 0 — the same equation as a spring, with "
+        "An LC loop obeys L·q'' + q/C = 0; the same equation as a spring, with "
         "L for mass and 1/C for stiffness.",
         f"ω = √(1/(LC)) = √(1/({num(ind)}·{num(cap)}))",
         f"= {num(ans)}",
@@ -367,7 +361,7 @@ def _lap_exp(p: dict, ans: float) -> list[str]:
     a, s0 = p["a"], p["s0"]
     return [
         f"L{{e^({num(a)}t)}} = ∫₀^∞ e^(−st)·e^({num(a)}t) dt",
-        f"= ∫₀^∞ e^(−(s−{num(a)})t) dt — one exponential, so integrate directly.",
+        f"= ∫₀^∞ e^(−(s−{num(a)})t) dt: one exponential, so integrate directly.",
         f"= 1/(s − {num(a)}), valid while s > {num(a)} or the integral diverges.",
         f"At s = {num(s0)}: 1/({num(s0)} − {num(a)}) = {num(ans)}",
     ]
@@ -403,7 +397,7 @@ def _lapinv_exp(p: dict, ans: float) -> list[str]:
     return [
         f"Which function transforms to 1/(s − {num(a)})?",
         f"∫₀^∞ e^(−st)e^({num(a)}t) dt = 1/(s − {num(a)}), so the inverse is "
-        f"e^({num(a)}t) — the transform is one-to-one, so reading the table "
+        f"e^({num(a)}t): the transform is one-to-one, so reading the table "
         f"backwards is legitimate.",
         f"At t = {num(t0)}: e^({num(a)}·{num(t0)}) = {num(ans)}",
     ]
@@ -425,7 +419,7 @@ def _lapinv_sin(p: dict, ans: float) -> list[str]:
 def _lapinv_cos(p: dict, ans: float) -> list[str]:
     w, t0 = p["w"], p["t0"]
     return [
-        f"L{{cos({num(w)}t)}} = s/(s² + {num(w)}²) — the same parts-twice "
+        f"L{{cos({num(w)}t)}} = s/(s² + {num(w)}²): the same parts-twice "
         f"argument as the sine, differing only in which term survives.",
         f"So s/(s² + {num(w)}²) inverts to cos({num(w)}t).",
         f"At t = {num(t0)}: cos({num(w)}·{num(t0)}) = {num(ans)} (radians)",
@@ -438,7 +432,7 @@ def _lap_shift(p: dict, ans: float) -> list[str]:
     return [
         f"Multiplying cos({num(w)}t) by e^({num(a)}t) in time shifts s in the "
         f"transform:",
-        "  L{e^(at)f(t)} = F(s − a) — the first shifting theorem, straight out of "
+        "  L{e^(at)f(t)} = F(s − a): the first shifting theorem, straight out of "
         "the defining integral.",
         f"So the transform is evaluated at s − {num(a)} = {num(s0)} − {num(a)} = "
         f"{num(s0 - a)}.",
@@ -451,7 +445,7 @@ def _lap_ivp(p: dict, ans: float) -> list[str]:
     a, y0, t1 = p["a"], p["y0"], p["t1"]
     return [
         f"Transforming y' + {num(a)}y = 0 turns the derivative into algebra:",
-        f"  sY − y₀ + {num(a)}Y = 0  ⟹  Y = y₀/(s + {num(a)})",
+        f"  sY − y₀ + {num(a)}Y = 0  =>  Y = y₀/(s + {num(a)})",
         f"That inverts to y(t) = {num(y0)}·e^(−{num(a)}t).",
         f"y({num(t1)}) = {num(ans)}",
     ]
@@ -472,7 +466,7 @@ def _delta(p: dict, ans: float) -> list[str]:
     a, s0 = p["a"], p["s0"]
     return [
         f"δ(t − {num(a)}) picks out the value of whatever it multiplies at "
-        f"t = {num(a)} — that is its defining property.",
+        f"t = {num(a)}: that is its defining property.",
         f"L{{δ(t − {num(a)})}} = ∫₀^∞ e^(−st)δ(t − {num(a)}) dt = e^(−{num(a)}s)",
         f"At s = {num(s0)}: e^(−{num(a)}·{num(s0)}) = {num(ans)}",
     ]
@@ -538,7 +532,7 @@ def _heat(p: dict, ans: float) -> list[str]:
         f"Separating u = X(x)T(t) in u_t = {num(alpha)}u_xx splits it into the "
         f"eigenvalue problem in x and simple decay in t.",
         f"  u = {num(bcoef)}·sin(πx/{num(ell)})·e^(−{num(alpha)}(π/{num(ell)})²t)",
-        "The time factor only ever decays — heat spreads out, it does not "
+        "The time factor only ever decays: heat spreads out, it does not "
         "oscillate.",
         f"At x = {num(x)}, t = {num(t)}: {num(ans)}",
     ]
@@ -561,7 +555,7 @@ def _fourier(p: dict, ans: float) -> list[str]:
     n, ell = p["n"], p["ell"]
     return [
         "Sines and cosines of different frequencies are orthogonal over the "
-        "period — their product integrates to zero.",
+        "period: their product integrates to zero.",
         "So multiplying the series by one mode and integrating kills every other "
         "term, leaving that coefficient alone.",
         f"  coefficient = (1/L)∫ f(x)·(mode {n}) dx,  L = {num(ell)}",

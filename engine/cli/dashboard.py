@@ -1,7 +1,7 @@
-"""Progress dashboard: python -m engine.cli.dashboard [--subject diffeq].
+"""Progress dashboard:
 
-Prints data-based readiness per subject (and per concept with --subject). All
-figures come from measured accuracy and FSRS retention — nothing self-reported.
+python -m engine.cli.dashboard [--subject diffeq]. Prints readiness per subject, and per concept
+with --subject.
 """
 from __future__ import annotations
 
@@ -24,12 +24,12 @@ def _pct(fraction: float) -> str:
 def _print_hud() -> None:
     from engine import stats
     p = stats.profile()
-    streak = f"🔥 {p['streak_days']}-day streak" if p["streak_days"] else "no streak yet"
+    streak = f"{p['streak_days']}-day streak" if p["streak_days"] else "no streak yet"
     goal = f"{p['answered_today']}/{p['daily_goal']}"
     waiting = f" · {p['due_count']} review(s) due" if p["due_count"] else ""
     print(
-        f"{streak} · ⭐ Lvl {p['level']} ({p['xp_into_level']}/{p['xp_for_next']} XP) "
-        f"· 🎯 {goal} today{waiting}\n"
+        f"{streak} · Lvl {p['level']} ({p['xp_into_level']}/{p['xp_for_next']} XP) "
+        f"· {goal} today{waiting}\n"
     )
 
 
@@ -39,9 +39,9 @@ def _dkt_status_line() -> str:
     from engine.tracing import infer
 
     if infer.dkt_is_active():
-        return "DKT: active — the global model is driving selection."
+        return "DKT: active; the global model is driving selection."
     n = dao.count_answered_interactions()
-    return f"DKT: warming up — {n}/{DKT_MIN_INTERACTIONS} interactions until it activates."
+    return f"DKT: warming up; {n}/{DKT_MIN_INTERACTIONS} interactions until it activates."
 
 
 def _print_subject_summary(s: dict) -> None:
@@ -88,14 +88,14 @@ def _render_map(progress: dict) -> None:
     total = len(concepts) or 1
     unfogged = sum(c["mastery"] for c in concepts) / total
     foggy = sum(1 for c in concepts if c["mastery"] == 0)
-    tail = f"{foggy} still in the fog" if foggy else "every concept touched 🎉"
+    tail = f"{foggy} still in the fog" if foggy else "every concept touched "
     print(f"[{_bar(unfogged)}] {_pct(unfogged)} unfogged · {tail}")
     print(_dkt_status_line())
     for domain in sorted(_by_domain(progress["subjects"])):
         print(f"\n{domain}")
         for s in _by_domain(progress["subjects"])[domain]:
             glyphs = "".join(_glyph(c["displayed"]) for c in s["concepts"])
-            short = SUBJECTS[s["subject"]].title.split("—")[-1].strip()
+            short = SUBJECTS[s["subject"]].title.split(":")[-1].strip()
             print(f"  {glyphs}  {short} ({_pct(s['readiness'])})")
 
 
@@ -115,7 +115,7 @@ def run(subject: str | None = None, show_map: bool = False) -> None:
         _render_map(progress)
         return
 
-    print("=== StudyEngine — Progress Dashboard ===")
+    print("=== StudyEngine: Progress Dashboard ===")
     _print_hud()
     print(
         f"Combined readiness: [{_bar(progress['combined_readiness'])}] "
@@ -134,7 +134,7 @@ def _print_extras() -> None:
     from engine import stats
     from engine.db import dao
     bests = dao.personal_bests()
-    fast = f"{bests['fastest_ms'] / 1000:.1f}s" if bests["fastest_ms"] else "—"
+    fast = f"{bests['fastest_ms'] / 1000:.1f}s" if bests["fastest_ms"] else "none"
     print(
         f"\n=== Personal bests ===\n  fastest {fast} · best day {bests['best_day']} "
         f"· longest run {bests['longest_run']}"
@@ -145,10 +145,10 @@ def _print_extras() -> None:
     print("  " + (" ".join(a["name"] for a in earned) if earned else "none yet"))
     if locked:
         nxt = locked[0]
-        print(f"  next: {nxt['name']} — {nxt['desc']}")
+        print(f"  next: {nxt['name']}; {nxt['desc']}")
     leeches = dao.leeches()
     if leeches:
-        print("\n=== ⚠️ Leeches (repeatedly missed — add a mnemonic) ===")
+        print("\n=== Leeches (repeatedly missed: add a mnemonic) ===")
         for ll in leeches[:5]:
             print(f"  {ll['lapses']}× {ll['name']} ({ll['subject']})")
 

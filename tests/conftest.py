@@ -7,11 +7,8 @@ from engine.db.seed import load_all
 
 
 def pytest_configure(config):
-    """Point the whole run at a seeded throwaway database.
-
-    Some modules list concepts while pytest is still collecting, before any fixture
-    runs. Without this they read data/app.db: missing on a fresh clone, and the
-    learner's real progress everywhere else.
+    """Use a seeded temporary database for the whole test run, so the real data/app.db is never
+    read or changed.
     """
     config.study_db_dir = tempfile.TemporaryDirectory()
     os.environ["DB_PATH"] = os.path.join(config.study_db_dir.name, "collect.db")

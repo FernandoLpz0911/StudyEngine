@@ -1,9 +1,4 @@
-"""Deterministic worked solutions for MATH 220 problems.
-
-Recomputes each answer from the stored params using the same closed form as the
-generator, then narrates the steps — so the explanation can never disagree with
-the graded answer.
-"""
+"""Worked solutions for MATH 220 problems."""
 from __future__ import annotations
 
 import math
@@ -232,7 +227,7 @@ def _newtonian(ask, p):
         ans = term * (1 - math.exp(-b / m * t1))
         return _S(ans, f"v(t) = (mg/b)(1 − e^(−bt/m)), terminal mg/b = {round(term, 3)}.",
                   f"v({t1}) = {round(ans, 3)}.")
-    return _S(term, "As t → ∞ the drag balances gravity: v_term = mg/b.",
+    return _S(term, "As t -> ∞ the drag balances gravity: v_term = mg/b.",
               f"= {m}·9.8/{b} = {round(term, 3)}.")
 
 

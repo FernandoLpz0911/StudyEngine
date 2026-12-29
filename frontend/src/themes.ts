@@ -1,8 +1,6 @@
-/** Accent themes unlocked by level — levels finally pay out something visible.
- *
- * Unlock state derives from the server-side level (XP is earned, never bought);
- * only the *chosen* theme lives in localStorage. A theme is a data-theme
- * attribute on <html>; the palettes are defined in index.css.
+/**
+ * Accent themes unlocked by level. The chosen one is saved in localStorage, and the colors
+ * are in index.css.
  */
 
 export interface Theme {
@@ -32,14 +30,14 @@ export function applyTheme(id: string): void {
   document.documentElement.setAttribute("data-theme", id);
 }
 
-/** Set the stored theme on load; falls back to default for unknown ids. */
+/** Apply the saved theme on load, or the default if it is unknown. */
 export function initTheme(): void {
   const id = currentTheme();
   const known = THEMES.some((t) => t.id === id);
   document.documentElement.setAttribute("data-theme", known ? id : "default");
 }
 
-/** Themes whose unlock sits exactly at `level` — for the level-up toast. */
+/** Themes unlocked at exactly this level. */
 export function unlockedAt(level: number): Theme[] {
   return THEMES.filter((t) => t.unlockLevel === level && level > 0);
 }

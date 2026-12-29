@@ -1,10 +1,10 @@
 """The study gate: python -m engine.cli.gate [--run | --dev | --status | ...].
 
 Blocks the desktop until the day's quota of correct answers is paid, then gets
-out of the way for the rest of the local day (ADR-0004, ADR-0005).
+out of the way for the rest of the local day.
 
     --status      what the gate thinks right now; never touches the screen
-    --dev         windowed, no grabs — safe to iterate on the UI
+    --dev         windowed, no grabs: safe to iterate on the UI
     --run         raise the gate for real if the quota is unpaid
     --repair      restore GNOME keybindings after an unclean death
     --install     autostart entry + systemd --user watchdog timer
@@ -60,7 +60,7 @@ def _notify(title: str, body: str) -> None:
 
 
 def _acquire_singleton() -> object | None:
-    """One gate at a time — autostart and the watchdog timer can race on login."""
+    """One gate at a time: autostart and the watchdog timer can race on login."""
     handle = (_state_dir() / "gate.lock").open("w")
     try:
         fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
@@ -74,12 +74,9 @@ _GDM_CONF = Path("/etc/gdm3/custom.conf")
 
 
 def wayland_offered() -> bool | None:
-    """Whether GDM would offer a Wayland session — the gate's one real bypass.
+    """Whether the login screen offers a Wayland session, where the gate does not work.
 
-    The gate cannot cover a Wayland session, so a Wayland entry in the login
-    screen's gear menu is a one-click way past it. `WaylandEnable=false` in GDM's
-    config closes that. Returns None when the question can't be answered (no GDM,
-    unreadable config) rather than guessing.
+    Returns None if the GDM config cannot be read.
     """
     try:
         for raw in _GDM_CONF.read_text().splitlines():
@@ -110,12 +107,12 @@ def cmd_status(as_json: bool) -> int:
     verdict = "OPEN" if state.is_open else "CLOSED"
     print(f"gate: {verdict}  ({state.reason})")
     print(f"subject: {state.subject}")
-    print(f"quota: {state.correct}/{state.quota} correct today — {state.remaining} to go")
+    print(f"quota: {state.correct}/{state.quota} correct today; {state.remaining} to go")
     print(f"bails: {state.bails_left} of {state.bails_ration} left")
     if dao.raised_today():
-        print("raised: already came up today — will not raise again until tomorrow")
+        print("raised: already came up today; will not raise again until tomorrow")
     elif not state.is_open:
-        print("raised: not yet today — the gate will come up")
+        print("raised: not yet today; the gate will come up")
     if state.exam_date:
         print(f"exam: {state.exam_date} ({state.days_left} days left)")
         pace = "on track" if state.coverage_on_track else "BEHIND"
@@ -125,7 +122,7 @@ def cmd_status(as_json: bool) -> int:
             else "NOT PASSING"
         )
         print(
-            f"projected: {state.projected_score}/{state.questions_total} correct — "
+            f"projected: {state.projected_score}/{state.questions_total} correct; "
             f"{verdict} (pass ~{state.pass_mark}, ready at {state.ready_target})"
         )
         print(
@@ -133,12 +130,12 @@ def cmd_status(as_json: bool) -> int:
             f"coverage {pace}"
         )
     else:
-        print("exam: not set — run with --set-exam-date YYYY-MM-DD to arm the countdown")
+        print("exam: not set; run with --set-exam-date YYYY-MM-DD to arm the countdown")
     if keys.has_stale_snapshot():
-        print("WARNING: stale keybinding snapshot — run --repair")
+        print("WARNING: stale keybinding snapshot; run --repair")
     if wayland_offered():
         print(
-            "WARNING: GDM still offers Wayland — the gate cannot cover a Wayland\n"
+            "WARNING: GDM still offers Wayland; the gate cannot cover a Wayland\n"
             "         session, so that is a one-click bypass at the login screen.\n"
             f"         Set WaylandEnable=false under [daemon] in {_GDM_CONF}."
         )
@@ -148,7 +145,7 @@ def cmd_status(as_json: bool) -> int:
 def cmd_reset_bails() -> int:
     load_all()
     removed = dao.reset_bails()
-    print(f"cleared {removed} bail record(s) — {quota.bails_left()} available again")
+    print(f"cleared {removed} bail record(s): {quota.bails_left()} available again")
     return 0
 
 
@@ -168,33 +165,33 @@ def cmd_run(dev: bool, max_seconds: float | None) -> int:
 
     if not dev:
         if not _has_display():
-            _log("no DISPLAY — not a graphical session, skipping")
+            _log("no DISPLAY, not a graphical session, skipping")
             return 0
         if not _session_is_x11():
             _log("session is not X11; the gate cannot cover a Wayland session")
-            _notify("StudyGate inactive", "Wayland session — log in on Xorg for the gate.")
+            _notify("StudyGate inactive", "Wayland session: log in on Xorg for the gate.")
             return 1
 
     lock = _acquire_singleton()
     if lock is None:
-        _log("another gate already holds the lock — exiting")
+        _log("another gate already holds the lock: exiting")
         return 0
 
     try:
         from engine.gate.window import GateWindow
     except Exception as exc:  # PyGObject / typelib missing
         _log(f"cannot load the window layer: {exc}")
-        _notify("StudyGate failed", "PyGObject/WebKit unavailable — gate did not start.")
+        _notify("StudyGate failed", "PyGObject/WebKit unavailable: gate did not start.")
         return 1
 
     if not server.port_is_free(config.GATE_PORT):
-        _log(f"port {config.GATE_PORT} busy — refusing to trust a server I did not start")
+        _log(f"port {config.GATE_PORT} busy: refusing to trust a server I did not start")
         _notify("StudyGate failed", f"Port {config.GATE_PORT} is in use.")
         return 1
     server.start(config.GATE_PORT)
     if not server.wait_until_ready(config.GATE_PORT, timeout=25.0):
         _log("private server never came up")
-        _notify("StudyGate failed", "Study server did not start — desktop left unlocked.")
+        _notify("StudyGate failed", "Study server did not start; desktop left unlocked.")
         return 1
 
     cleaned = {"done": False}
@@ -210,13 +207,11 @@ def cmd_run(dev: bool, max_seconds: float | None) -> int:
 
     url = f"http://127.0.0.1:{config.GATE_PORT}/?gate=1"
     def on_grabbed() -> None:
-        # Only once the gate actually holds the screen does it count as today's
-        # raise. A gate that never got that far — grab refused, page dead — leaves
-        # no record, so the watchdog is free to try again rather than the learner
-        # silently losing a day to a bug (ADR-0006).
+        # Only recorded once the gate holds the screen. If it fails before that, the next check
+        # can try again.
         dao.record_raise()
         cleared = keys.neutralize()
-        _log(f"gate up — {state.remaining} correct to go; {cleared} keybinding(s) cleared")
+        _log(f"gate up: {state.remaining} correct to go; {cleared} keybinding(s) cleared")
 
     gate = GateWindow(
         url,
@@ -239,7 +234,7 @@ def cmd_run(dev: bool, max_seconds: float | None) -> int:
 
     if failure:
         _log(f"gate failed open: {failure}")
-        _notify("StudyGate failed", f"{failure} — desktop released.")
+        _notify("StudyGate failed", f"{failure}: desktop released.")
         return 1
     _log("gate released")
     return 0
@@ -263,7 +258,7 @@ def _unit_files() -> dict[Path, str]:
         ),
         systemd / f"{_SERVICE}.service": (
             "[Unit]\n"
-            "Description=StudyGate — raise the study gate if today's quota is unpaid\n\n"
+            "Description=StudyGate: raise the study gate if today's quota is unpaid\n\n"
             "[Service]\n"
             "Type=oneshot\n"
             f"WorkingDirectory={_REPO}\n"
@@ -328,7 +323,7 @@ def cmd_set_exam_date(iso: str) -> int:
     try:
         dao.set_exam_date(config.GATE_SUBJECT, iso)
     except ValueError:
-        print(f"bad date '{iso}' — want YYYY-MM-DD", file=sys.stderr)
+        print(f"bad date '{iso}': want YYYY-MM-DD", file=sys.stderr)
         return 2
     state = quota.status()
     print(f"exam for {config.GATE_SUBJECT} set to {iso} ({state.days_left} days away)")
@@ -337,7 +332,7 @@ def cmd_set_exam_date(iso: str) -> int:
 
 def main() -> None:
     parser = argparse.ArgumentParser(
-        description="Study gate — block the desktop until the day's quota is paid."
+        description="Study gate: block the desktop until the day's quota is paid."
     )
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--run", action="store_true", help="raise the gate for real")
@@ -359,7 +354,7 @@ def main() -> None:
         "--max-seconds",
         type=float,
         default=None,
-        help="self-release after N seconds — use this the first time you arm it",
+        help="self-release after N seconds: use this the first time you arm it",
     )
     args = parser.parse_args()
 

@@ -1,9 +1,4 @@
-"""The launcher must never serve a bundle older than the code it was built from.
-
-A missing bundle is a loud failure — the app refuses to start. A *stale* one is a
-silent failure: the app launches, looks healthy, and serves the previous build, so
-a change appears not to have worked and the hunt goes looking in the backend.
-"""
+"""The launcher rebuilds the frontend when its source is newer than the build."""
 from __future__ import annotations
 
 import os
@@ -66,7 +61,7 @@ class TestServiceWorker:
 
     def test_navigations_are_network_first(self):
         """index.html names the hashed bundle to load, so a cached copy freezes
-        the whole app on an old build — every rebuild invisible."""
+        the whole app on an old build; every rebuild invisible."""
         sw = self._sw()
         assert 'event.request.mode === "navigate"' in sw
         nav = sw.split('mode === "navigate"')[1]

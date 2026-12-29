@@ -1,4 +1,4 @@
-"""P5.2 — DKT LSTM model (Piech et al., NeurIPS 2015)."""
+"""DKT LSTM model (Piech et al., NeurIPS 2015)."""
 from __future__ import annotations
 
 import torch
@@ -27,6 +27,6 @@ class DKT(nn.Module):
         self.out = nn.Linear(hidden, n_concepts)
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
-        """x: (B, T, 2M + n_features) → (B, T, M) predicted P(correct) per concept."""
+        """x: (B, T, 2M + n_features) -> (B, T, M) predicted P(correct) per concept."""
         h, _ = self.lstm(x)
         return torch.sigmoid(self.out(h))

@@ -1,10 +1,4 @@
-"""Where each decision-math formula comes from.
-
-Every one of these is a ratio or a difference whose *meaning* is the whole
-lesson: ROI and percent change are the same arithmetic pointed at different
-quantities, and elasticity is a ratio of two percent changes. Stating the formula
-and substituting hides exactly the part that transfers.
-"""
+"""Derivations for the decision math formulas."""
 from __future__ import annotations
 
 from engine.feedback.derive import DERIVATIONS, num
@@ -15,7 +9,7 @@ def _opportunity_cost(p: dict, ans: float) -> list[str]:
     values = p["values"]
     return [
         "Opportunity cost is what the choice *costs you in forgone alternatives*, "
-        "which is the single best option given up — not the sum of all of them.",
+        "which is the single best option given up, not the sum of all of them.",
         f"Taking ${values[0]} means giving up ${values[1]} and ${values[2]}; "
         f"only one of those could have been had.",
         f"Cost = the best forgone option = ${num(ans)}",
@@ -38,7 +32,7 @@ def _marginal_net(p: dict, ans: float) -> list[str]:
 @DERIVATIONS.register("econ_decision", "expected_value")
 def _expected_value(p: dict, ans: float) -> list[str]:
     return [
-        "An expected value weights each outcome by how likely it is — the "
+        "An expected value weights each outcome by how likely it is; the "
         "long-run average if the gamble were repeated many times.",
         "E = Σ (probability × payoff)",
         f"= {num(ans)}",
@@ -57,7 +51,7 @@ def _percent_change(p: dict, ans: float) -> list[str]:
         f"= ({new} − {old}) / {old} × 100 = {num(new - old)}/{old} × 100",
         f"= {num(ans)}%",
         "Dividing by the new value instead is the usual slip, and it does not "
-        "invert cleanly — a rise of 50% is undone by a fall of 33%.",
+        "invert cleanly: a rise of 50% is undone by a fall of 33%.",
     ]
 
 
@@ -79,7 +73,7 @@ def _roi(p: dict, ans: float) -> list[str]:
 def _elasticity(p: dict, ans: float) -> list[str]:
     dq, dp = p.get("dq"), p.get("dp")
     lines = [
-        "Elasticity compares two *percent* changes, so it has no units — which is "
+        "Elasticity compares two *percent* changes, so it has no units, which is "
         "what lets it compare goods priced in completely different amounts.",
         "E = |%ΔQ / %ΔP|",
     ]

@@ -1,10 +1,8 @@
-"""Desktop review nudge: python -m engine.cli.remind.
+"""Desktop review reminder:
 
-Local-first reminder for when the app is closed — meant to be run from cron (e.g.
-hourly). Prints how many FSRS reviews are due and whether today's streak is still
-unprotected, and fires a desktop notification via `notify-send` when available so
-the open loop pulls the learner back. Exits 0 with no output when nothing is due
-(quiet for cron unless --force).
+python -m engine.cli.remind. Meant to run from cron. Prints how many reviews are due and whether
+today's streak is safe, and sends a desktop notification if it can. Prints nothing when nothing
+is due, unless --force is given.
 """
 from __future__ import annotations
 
@@ -31,11 +29,11 @@ def run(force: bool = False) -> None:
     studied_today = dao.count_answered_today() > 0
 
     if due == 0 and studied_today and not force:
-        return  # caught up and habit kept — stay quiet for cron
+        return  # caught up and habit kept; stay quiet for cron
 
     parts = [f"{due} review(s) due" if due else "no reviews due"]
     if streak and not studied_today:
-        parts.append(f"protect your {streak}-day streak 🔥")
+        parts.append(f"protect your {streak}-day streak ")
     elif not studied_today:
         parts.append("start a streak today")
     body = " · ".join(parts)

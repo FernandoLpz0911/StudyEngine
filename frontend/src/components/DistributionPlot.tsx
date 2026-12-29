@@ -2,12 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { api } from "../api";
 import type { Curve } from "../types";
 
-/* Hand-drawn SVG rather than a charting library.
- *
- * A density plot is a polyline through points the backend already computed, and
- * the nearest chart library would add several hundred KB to an 827KB bundle to
- * draw one. It would also fight the theme: these palettes are CSS variables that
- * change with the unlocked accent, and inline SVG inherits them for free. */
+/** Plain SVG. The backend already computed the points, so a chart library is not needed. */
 
 const W = 560;
 const H = 220;
@@ -18,8 +13,7 @@ type Scale = (v: number) => number;
 function scales(c: Curve): { sx: Scale; sy: Scale; yMax: number } {
   const xMin = c.xs[0] ?? 0;
   const xMax = c.xs[c.xs.length - 1] ?? 1;
-  // Headroom above the peak so the curve never touches the frame, and a floor so
-  // an all-but-flat density (a wide uniform) still renders as a visible line.
+  // Leave space above the peak, and keep a nearly flat density visible.
   const yMax = Math.max(...c.ys, 1e-9) * 1.12;
   const spanX = xMax - xMin || 1;
   return {
@@ -42,13 +36,13 @@ function fmt(v: number): string {
   return v.toFixed(a < 0.01 ? 4 : 3);
 }
 
-/** One distribution, drawn. `lo`/`hi` shade an interval and read out its area. */
+/** One distribution. `lo` and `hi` shade an interval and show its area. */
 export default function DistributionPlot({
   curve,
   onRange,
 }: {
   curve: Curve;
-  /** Provided by the explorer: drag across the plot to select an interval. */
+  /** Set by the explorer to select an interval by dragging. */
   onRange?: (lo: number, hi: number) => void;
 }) {
   const svgRef = useRef<SVGSVGElement | null>(null);
@@ -64,8 +58,7 @@ export default function DistributionPlot({
     return curve.xs.map((x, i) => `${i ? "L" : "M"}${sx(x)},${sy(curve.ys[i])}`).join(" ");
   }, [curve, sx, sy, discrete]);
 
-  // Closed under the curve, so the shaded region reads as *area* — which is the
-  // whole point: probability and area have to become one object, not two facts.
+  // Close the path so the shaded part is the area under the curve.
   const shadedPath = useMemo(() => {
     if (discrete || curve.lo === null || curve.hi === null) return "";
     const pts = curve.xs
@@ -167,8 +160,7 @@ export default function DistributionPlot({
   );
 }
 
-/** Fetches and draws a family at fixed parameters — the read-only embed used by
- *  the explanation panel and the post-answer feedback. */
+/** Fetches and draws a distribution at fixed parameters, for the explanation panel. */
 export function DistributionFor({
   family,
   params,
@@ -181,7 +173,7 @@ export function DistributionFor({
   const [curve, setCurve] = useState<Curve | null>(null);
   useEffect(() => {
     api.distribution(family, params ?? {}).then(setCurve).catch(() => setCurve(null));
-    // Serialised because a fresh object literal every render would loop forever.
+    // A new object on every render would fetch in a loop, so compare it as text.
   }, [family, JSON.stringify(params ?? {})]);
 
   if (!curve) return null;

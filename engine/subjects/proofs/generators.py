@@ -1,10 +1,4 @@
-"""MATH 215 generators — objective drills underpinning the proof topics.
-
-Proofs themselves are open-ended, but the discrete-math facts behind them
-(truth tables, divisibility/modular arithmetic, set and function counting,
-combinatorics, the pigeonhole bound, induction summation formulas, the floor
-function) have closed-form answers and make good auto-graded practice.
-"""
+"""MATH 215 problems: logic, number theory, sets, functions and counting."""
 from __future__ import annotations
 
 from math import comb, factorial, gcd, perm

@@ -167,13 +167,7 @@ class TestTypedAnswers:
         assert service.is_correct("a", item) or service.is_correct("2.000", item)
 
     def test_generator_items_are_always_free_response(self, db):
-        """No mastery threshold and no stage exemption (ADR-0014).
-
-        Options let a learner reason backwards to an answer they could not
-        produce, and a lucky quarter of them land as false positives in the one
-        number every readiness signal is built from. The ladder is the support
-        now, not a list of choices.
-        """
+        """Generated problems are free response at every stage."""
         import numpy as np
         concept = next(
             c for c in dao.get_concepts("diffeq") if c.mode == "generator"
@@ -187,7 +181,7 @@ class TestTypedAnswers:
 
     def test_recall_cards_keep_their_options(self, db):
         """A flashcard has no computed answer, so typed grading would be string
-        matching — marking "BCNF" wrong against "Boyce-Codd Normal Form"
+        matching: marking "BCNF" wrong against "Boyce-Codd Normal Form"
         corrupts accuracy in the opposite direction."""
         import numpy as np
         concept = next(

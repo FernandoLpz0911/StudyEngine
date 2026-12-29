@@ -1,6 +1,4 @@
-// Arcade-style Web Audio feedback (no deps). 8-bit square-wave coins/power-ups
-// that escalate with the streak. Gated by the same localStorage flag the sound
-// toggle writes. Silent if the browser blocks audio.
+// Sound effects made with Web Audio. Silent if the browser blocks audio.
 
 const SOUND_KEY = "studyengine.sound";
 let ac: AudioContext | null = null;
@@ -15,7 +13,7 @@ function ctx(): AudioContext | null {
   }
 }
 
-/** Schedule one note with a short percussive envelope. */
+/** Play one short note. */
 function tone(
   a: AudioContext,
   freq: number,
@@ -37,10 +35,10 @@ function tone(
   o.stop(start + dur + 0.02);
 }
 
-// Pentatonic-ish coin steps; the run gets longer and higher with the streak.
+// Notes for a correct answer. The run gets longer and higher with the streak.
 const COIN = [523.25, 659.25, 783.99, 1046.5, 1318.5];
 
-/** Correct: ascending coin arpeggio; brighter/longer as the streak climbs. */
+/** Correct answer: rising notes. */
 export function playCorrect(streak: number) {
   const a = ctx();
   if (!a) return;
@@ -51,11 +49,11 @@ export function playCorrect(streak: number) {
   for (let i = 0; i < n; i++) {
     tone(a, COIN[i] + shift, t + i * step, 0.12, "square", 0.07);
   }
-  // Sparkle on the last note for a bigger combo.
+  // An extra note for a bigger combo.
   if (streak >= 5) tone(a, COIN[n - 1] * 2 + shift, t + n * step, 0.1, "triangle", 0.05);
 }
 
-/** Wrong: short descending low buzz — clearly negative but not harsh. */
+/** Wrong answer: a short low buzz. */
 export function playWrong() {
   const a = ctx();
   if (!a) return;
@@ -64,7 +62,7 @@ export function playWrong() {
   tone(a, 146.83, t + 0.1, 0.16, "square", 0.06);
 }
 
-/** Level-up: rising power-up run, fuller and longer. */
+/** Level up: a longer rising run. */
 export function playLevelUp() {
   const a = ctx();
   if (!a) return;

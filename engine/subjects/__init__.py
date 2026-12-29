@@ -1,8 +1,4 @@
-"""Subject registry: metadata + which generators back each subject.
-
-Importing this package runs every subject module's @register decorators, so the
-problem generators are available to engine.generation.generate.
-"""
+"""The list of subjects. Importing this module registers their generators."""
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -17,30 +13,30 @@ class SubjectInfo:
 
 SUBJECTS: dict[str, SubjectInfo] = {
     "diffeq": SubjectInfo(
-        "diffeq", "MATH 220 — Differential Equations",
+        "diffeq", "MATH 220: Differential Equations",
         "Full syllabus: first/second-order ODEs, applications, systems, Laplace "
-        "transforms, and PDEs/Fourier series — closed-form, auto-graded.",
+        "transforms, and PDEs/Fourier series: closed-form, auto-graded.",
     ),
     "databases": SubjectInfo(
-        "databases", "CS 480 — Database Systems",
+        "databases", "CS 480: Database Systems",
         "Mixed: normalization generators + recall cards for design/recovery/concurrency.",
     ),
     "proofs": SubjectInfo(
-        "proofs", "MATH 215 — Introduction to Proofs",
+        "proofs", "MATH 215: Introduction to Proofs",
         "Logic, proof methods, number theory, sets, functions, relations, and "
-        "cardinality — definitions, technique drills, and auto-graded counting.",
+        "cardinality: definitions, technique drills, and auto-graded counting.",
     ),
     "econ": SubjectInfo(
-        "econ", "ECON 111 — Freakonomics",
+        "econ", "ECON 111: Freakonomics",
         "Recall mode: incentives, concepts, and case studies.",
     ),
     "examfm": SubjectInfo(
-        "examfm", "Exam FM — Financial Mathematics",
+        "examfm", "Exam FM: Financial Mathematics",
         "Full syllabus: time value of money, annuities, loans, bonds, and "
         "asset-liability management (duration, convexity, immunization).",
     ),
     "examp": SubjectInfo(
-        "examp", "Exam P — Probability",
+        "examp", "Exam P: Probability",
         "Generator mode: combinatorics, distributions, expectation, joint/CLT.",
     ),
 }

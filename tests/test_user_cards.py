@@ -84,9 +84,7 @@ class TestScheduling:
         from engine.scheduler import policy
         cid = dao.create_user_card("diffeq", "Q?", "yes", ["no"])
         seen: set[str] = set()
-        # Fresh DB: everything is frontier; the user card has no prereqs so it
-        # must eventually be selectable. Weight ties break arbitrarily, so just
-        # confirm it appears among available concepts.
+        # Everything is new in a fresh database, so just check that the card is available.
         available = {c.id for c in dao.get_concepts("diffeq")}
         assert cid in available
         selection = policy.select_next("diffeq")

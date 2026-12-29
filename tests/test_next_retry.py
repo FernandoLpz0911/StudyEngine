@@ -1,4 +1,4 @@
-"""service.next_retry: the shared retry-queue popper (issue #3)."""
+"""service.next_retry: the shared retry-queue popper."""
 import engine.subjects  # noqa: F401
 from engine import service
 from engine.db import dao

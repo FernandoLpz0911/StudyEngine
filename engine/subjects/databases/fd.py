@@ -1,9 +1,4 @@
-"""Functional-dependency algorithms for CS 480 normalization problems.
-
-Pure set logic — the single source of truth for both the generated answer and the
-worked solution. An FD is a pair (lhs, rhs) of attribute frozensets; a schema is an
-attribute frozenset plus a list of FDs.
-"""
+"""Functional dependency algorithms for CS 480 normalization problems."""
 from __future__ import annotations
 
 from itertools import combinations
@@ -37,7 +32,7 @@ def candidate_keys(all_attrs: frozenset[str], fds: list[FD]) -> list[frozenset[s
         for combo in combinations(attrs, size):
             candidate = frozenset(combo)
             if any(key <= candidate for key in keys):
-                continue  # superset of a smaller key — not minimal
+                continue  # superset of a smaller key, not minimal
             if is_superkey(candidate, all_attrs, fds):
                 keys.append(candidate)
     return keys
@@ -53,6 +48,6 @@ def bcnf_violations(all_attrs: frozenset[str], fds: list[FD]) -> list[FD]:
 
 
 def render_fds(fds: list[FD]) -> str:
-    """Render FDs as 'A → B, AB → C' for problem statements."""
-    parts = [f"{''.join(sorted(lhs))} → {''.join(sorted(rhs))}" for lhs, rhs in fds]
+    """Render FDs as 'A -> B, AB -> C' for problem statements."""
+    parts = [f"{''.join(sorted(lhs))} -> {''.join(sorted(rhs))}" for lhs, rhs in fds]
     return ", ".join(parts)
