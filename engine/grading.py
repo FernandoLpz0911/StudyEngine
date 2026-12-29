@@ -2,12 +2,15 @@
 from __future__ import annotations
 
 import re
+from collections.abc import Iterable
 
 from engine.config import GRADE_FAST_MS, GRADE_SLOW_MS
 
 #: Below this, the usual tolerance of 0.001 is too wide: 0 would be right for 0.0004.
 SMALL_ANSWER = 0.01
 SMALL_REL_TOLERANCE = 0.05
+
+EXACT_TOLERANCE = 1e-3
 
 _THOUSANDS = re.compile(r"-?\d{1,3}(,\d{3})+(\.\d*)?")
 _FRACTION = re.compile(r"(-?\d+(?:\.\d+)?)\s*/\s*(\d+(?:\.\d+)?)")
@@ -19,12 +22,18 @@ def format_answer(value: float) -> str:
     return f"{whole}.{decimals.rstrip('0').ljust(3, '0')}"
 
 
-def typed_tolerance(correct: str, tolerance: float, relative: float) -> float:
-    """How far a typed number may be from the key."""
+def typed_tolerance(correct: str, tolerance: float, relative: float, rounded: bool = True) -> float:
+    """How far a typed number may be from the key.
+
+    With `rounded` False the question did not ask for rounding, so a whole number is a count
+    and has to match.
+    """
     try:
         size = abs(float(correct))
     except ValueError:
         return tolerance
+    if not rounded and size.is_integer():
+        return min(tolerance, EXACT_TOLERANCE)
     if 0 < size < SMALL_ANSWER:
         last_digit = 10.0 ** -len(correct.partition(".")[2])
         return max(size * SMALL_REL_TOLERANCE, last_digit / 2)
@@ -51,15 +60,27 @@ def typed_values(text: str) -> list[float]:
     return [value / 100, value] if percent else [value]
 
 
-def grade_answer(user_answer: str, correct_answer: str, tolerance: float = 1e-5) -> bool:
-    """True when the user's answer matches: exact string, or numeric within tolerance."""
+def grade_answer(
+    user_answer: str,
+    correct_answer: str,
+    tolerance: float = 1e-5,
+    mistakes: Iterable[float] = (),
+) -> bool:
+    """True when the user's answer matches: exact string, or numeric within tolerance.
+
+    A number that is closer to a known mistake than to the key is wrong, however close it is.
+    """
     if user_answer.strip() == correct_answer.strip():
         return True
     try:
         correct = float(correct_answer)
     except ValueError:
         return False
-    return any(abs(value - correct) <= tolerance for value in typed_values(user_answer))
+    for value in typed_values(user_answer):
+        off = abs(value - correct)
+        if off <= tolerance and all(off <= abs(value - wrong) for wrong in mistakes):
+            return True
+    return False
 
 
 def derive_grade(

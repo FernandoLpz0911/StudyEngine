@@ -10,12 +10,17 @@ import numpy as np
 from engine.generation.base import Problem, make_mc_choices, register
 
 
+def _overlap(pa: float, pb: float, rng: np.random.Generator) -> float:
+    """P(A ∩ B), big enough that P(A ∪ B) stays at 0.98 or less."""
+    return round(float(rng.uniform(max(0.05, pa + pb - 0.98), min(pa, pb) * 0.8)), 2)
+
+
 @register("set_inclusion_exclusion")
 def gen_set_inclusion_exclusion(ask: str, ranges: dict, seed: int) -> Problem:
     rng = np.random.default_rng(seed)
     pa = round(float(rng.uniform(0.2, 0.7)), 2)
     pb = round(float(rng.uniform(0.2, 0.7)), 2)
-    pab = round(float(rng.uniform(0.05, min(pa, pb) * 0.8)), 2)
+    pab = _overlap(pa, pb, rng)
     paub = round(pa + pb - pab, 4)
 
     if ask == "union_prob":
@@ -84,7 +89,7 @@ def gen_addition_rule(ask: str, ranges: dict, seed: int) -> Problem:
     rng = np.random.default_rng(seed)
     pa = round(float(rng.uniform(0.2, 0.6)), 2)
     pb = round(float(rng.uniform(0.2, 0.6)), 2)
-    pab = round(float(rng.uniform(0.05, min(pa, pb) * 0.8)), 2)
+    pab = _overlap(pa, pb, rng)
 
     if ask == "union_prob":
         ans = round(pa + pb - pab, 4)

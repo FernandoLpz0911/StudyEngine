@@ -260,13 +260,13 @@ def _deferred(p: dict, ans: float) -> list[str]:
 @DERIVATIONS.register("fm_annuity", "mthly")
 def _mthly(p: dict, ans: float) -> list[str]:
     pmt, i, n, m = p["pmt"], p["i"], p["n"], p["m"]
+    j = (1 + i) ** (1 / m) - 1
     return [
-        f"{n * m} payments of {num(pmt)}, {m} times a year, quoted against an "
-        f"annual effective rate.",
-        f"Find the equivalent periodic rate: (1 + {num(i)})^(1/{m}) − 1 = "
-        f"{num((1 + i) ** (1 / m) - 1, 6)}",
+        f"${num(pmt)} is the total for a year, so each of the {n * m} payments is "
+        f"{num(pmt)}/{m} = {num(pmt / m)}.",
+        f"Find the rate for one payment period: (1 + {num(i)})^(1/{m}) − 1 = {num(j, 6)}",
         f"Then it is an ordinary annuity of {n * m} payments at that rate.",
-        f"PV = {num(ans)}",
+        f"PV = {num(pmt / m)} × (1 − (1 + {num(j, 6)})^(−{n * m})) / {num(j, 6)} = {num(ans)}",
     ]
 
 

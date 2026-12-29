@@ -5,7 +5,7 @@ from math import exp, log
 
 import numpy as np
 
-from engine.generation.base import Problem, make_mc_choices, register
+from engine.generation.base import Problem, asked_decimals, make_mc_choices, register
 
 COMPOUND = ["future_value", "present_value", "effective_rate", "simple_interest",
             "discount_factor", "effective_discount", "nominal_discount",
@@ -39,7 +39,7 @@ def _irr(cfs: list[float]) -> float:
     def npv(r: float) -> float:
         return sum(c * (1 + r) ** (-t) for t, c in enumerate(cfs))
 
-    lo, hi = 1e-6, 1.0
+    lo, hi = -0.99, 1.0  # a project that loses money has a negative rate
     for _ in range(200):
         mid = (lo + hi) / 2
         if npv(mid) > 0:
@@ -50,8 +50,9 @@ def _irr(cfs: list[float]) -> float:
 
 
 def _result(kind, family, statement, answer, wrongs, extra, seed, rng):
-    return Problem(kind, family, statement, round(answer, 3),
-                   make_mc_choices(answer, wrongs, rng), params=extra, seed=seed)
+    decimals = max(3, asked_decimals(statement) or 0)
+    return Problem(kind, family, statement, round(answer, decimals),
+                   make_mc_choices(answer, wrongs, rng, decimals), params=extra, seed=seed)
 
 
 @register("fm_compound")

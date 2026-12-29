@@ -23,6 +23,8 @@ def _load_model(device: torch.device) -> tuple[DKT, dict[str, int]] | None:
         return None
     ckpt = torch.load(_BEST_CHECKPOINT, map_location=device, weights_only=True)
     concept_index = load_index()
+    if not _knows_these_concepts(ckpt, concept_index):
+        return None
     model = DKT(
         n_concepts=ckpt["n_concepts"],
         hidden=ckpt["hidden"],
@@ -33,6 +35,11 @@ def _load_model(device: torch.device) -> tuple[DKT, dict[str, int]] | None:
     model.load_state_dict(ckpt["model_state"])
     model.eval()
     return model, concept_index
+
+
+def _knows_these_concepts(ckpt: dict, concept_index: dict[str, int]) -> bool:
+    """Each output of the network belongs to one concept, so the list has to be the same one."""
+    return ckpt.get("concepts") == list(concept_index)
 
 
 def predict(
@@ -85,7 +92,7 @@ def dkt_is_active() -> bool:
     if meta is None:
         return False
     auc = meta.get("val_auc")
-    if auc is None or auc < DKT_MIN_AUC:
+    if auc is None or auc < DKT_MIN_AUC or not meta["fits"]:
         return False
     if meta.get("pretrained"):
         return True
@@ -102,4 +109,5 @@ def checkpoint_meta() -> dict | None:
         "val_auc": ckpt.get("val_auc"),
         "n_concepts": ckpt.get("n_concepts"),
         "pretrained": ckpt.get("pretrained", False),
+        "fits": _knows_these_concepts(ckpt, load_index()),
     }
