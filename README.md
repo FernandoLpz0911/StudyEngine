@@ -1,9 +1,29 @@
 # StudyEngine
 
+[![CI](https://github.com/FernandoLpz0911/StudyEngine/actions/workflows/ci.yml/badge.svg)](https://github.com/FernandoLpz0911/StudyEngine/actions/workflows/ci.yml)
+
 Adaptive study tool for several university courses at once. One engine — **FSRS
 spaced repetition** + a **prerequisite concept graph** — decides what you should
 review next, every day, across all your subjects. Everything is auto-graded from a
 computed key; there is no self-rating.
+
+![Exam P study screen: a short lesson, a worked solution, and a box for typing the answer](docs/screenshot.png)
+
+## How it decides what comes next
+
+1. **When a concept is due.** FSRS estimates how likely you are to still remember each
+   concept. Whether you were right and how long you took set the next review date.
+2. **Which review comes first.** Overdue concepts are ranked by how likely you are to have
+   forgotten them, times how much they count on the exam.
+3. **When something new opens.** A concept unlocks once its prerequisites have been seen.
+   Among unlocked ones, those that unlock the most later concepts go first, because
+   ranking by exam weight alone left whole topics stuck behind low-weight basics.
+4. **When to hold back.** New concepts stop while recent accuracy is low, so a struggling
+   learner is not handed more to forget. Close to an exam the coverage deadline overrides
+   this, since a topic never seen cannot be recovered later.
+
+The code is in [`engine/scheduler/policy.py`](engine/scheduler/policy.py). The reasons behind
+each rule are in the [decision records](docs/adr/).
 
 ## Run it
 
@@ -16,8 +36,7 @@ python -m engine.cli.app        # → opens http://127.0.0.1:8000 in your browse
 
 `requirements.txt` is all you need — the engine runs fully on FSRS alone. That one
 command builds the app (first run needs [Node](https://nodejs.org)), serves it, and
-opens it. Pick a subject, answer questions by clicking `a`–`d` (or
-typing a number), and it schedules your next review for you. Progress is saved in
+opens it. Pick a subject, answer by typing a value or choosing `a`–`d`, and it schedules your next review for you. Progress is saved in
 `data/app.db`, so you can close it and pick up where you left off.
 
 Three tabs:

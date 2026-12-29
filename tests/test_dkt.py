@@ -5,6 +5,7 @@ from datetime import UTC, datetime, timedelta
 import pytest
 
 pytest.importorskip("torch")  # DKT is an optional extra (requirements-dkt.txt)
+pytest.importorskip("sklearn")
 
 import engine.subjects  # noqa: F401  (registers concepts)
 from engine.db import dao
