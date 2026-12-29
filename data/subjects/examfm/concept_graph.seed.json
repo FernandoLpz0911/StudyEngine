@@ -5,7 +5,7 @@
       "id": "fm.tvm_concept",
       "name": "Time Value of Money",
       "category": "interest_theory",
-      "exam_weight": 2,
+      "exam_weight": 1,
       "prerequisites": [],
       "theory_md": "## The core idea\n\nA dollar today is worth more than a dollar later: invested at rate $i$, it grows.\nComparing cash flows means moving them to a common date with the **accumulation\nfactor** $(1+i)^t$ or the **discount factor** $v^t$, $v=\\dfrac{1}{1+i}$.\n\nEverything in FM is one principle: *value cash flows at a common time, then equate*\n(the **equation of value**).\n",
       "card": {
@@ -41,7 +41,7 @@
       "id": "fm.nominal_effective",
       "name": "Nominal vs Effective Rates",
       "category": "interest_theory",
-      "exam_weight": 3,
+      "exam_weight": 1,
       "prerequisites": [
         "fm.tvm_concept"
       ],
@@ -60,7 +60,7 @@
       "id": "fm.discount_rate",
       "name": "Discount Rate d vs Interest Rate i",
       "category": "interest_theory",
-      "exam_weight": 2,
+      "exam_weight": 1,
       "prerequisites": [
         "fm.nominal_effective"
       ],
@@ -79,7 +79,7 @@
       "id": "fm.force_concept",
       "name": "Force of Interest δ",
       "category": "interest_theory",
-      "exam_weight": 2,
+      "exam_weight": 1,
       "prerequisites": [
         "fm.nominal_effective"
       ],
@@ -117,7 +117,7 @@
       "id": "fm.equation_of_value",
       "name": "Equation of Value",
       "category": "interest_theory",
-      "exam_weight": 2,
+      "exam_weight": 1,
       "prerequisites": [
         "fm.tvm_concept"
       ],
@@ -136,7 +136,7 @@
       "id": "fm.compound",
       "name": "Interest Rate Conversions & Compound Interest",
       "category": "interest_theory",
-      "exam_weight": 3,
+      "exam_weight": 1,
       "prerequisites": [
         "fm.nominal_effective"
       ],
@@ -162,7 +162,7 @@
       "id": "fm.varforce",
       "name": "Variable Force of Interest",
       "category": "interest_theory",
-      "exam_weight": 2,
+      "exam_weight": 1,
       "prerequisites": [
         "fm.force_concept"
       ],
@@ -200,7 +200,7 @@
       "id": "fm.annuities",
       "name": "Level Annuities, Perpetuities & Loan Payments",
       "category": "annuities",
-      "exam_weight": 3,
+      "exam_weight": 6,
       "prerequisites": [
         "fm.compound",
         "fm.annuity_types"
@@ -222,7 +222,7 @@
       "id": "fm.annuities_adv",
       "name": "Annuities: Due, m-thly, Continuous, Non-level",
       "category": "annuities",
-      "exam_weight": 3,
+      "exam_weight": 7,
       "prerequisites": [
         "fm.annuities"
       ],
@@ -268,7 +268,7 @@
       "id": "fm.balance_methods",
       "name": "Outstanding Balance: Prospective & Retrospective",
       "category": "loans",
-      "exam_weight": 3,
+      "exam_weight": 4,
       "prerequisites": [
         "fm.amortization"
       ],
@@ -291,7 +291,7 @@
       "id": "fm.balloon_concept",
       "name": "Balloon & Drop Payments",
       "category": "loans",
-      "exam_weight": 1,
+      "exam_weight": 2,
       "prerequisites": [
         "fm.amortization"
       ],
@@ -310,7 +310,7 @@
       "id": "fm.sinking_fund_concept",
       "name": "Sinking-Fund Method",
       "category": "loans",
-      "exam_weight": 2,
+      "exam_weight": 1,
       "prerequisites": [
         "fm.annuities"
       ],
@@ -329,7 +329,7 @@
       "id": "fm.refinancing",
       "name": "Refinancing",
       "category": "loans",
-      "exam_weight": 1,
+      "exam_weight": 2,
       "prerequisites": [
         "fm.balance_methods"
       ],
@@ -367,7 +367,7 @@
       "id": "fm.bond_price",
       "name": "Bond Pricing, Book Value & Amortization",
       "category": "bonds",
-      "exam_weight": 3,
+      "exam_weight": 5,
       "prerequisites": [
         "fm.bond_terms"
       ],
@@ -390,7 +390,7 @@
       "id": "fm.premium_discount_concept",
       "name": "Premium vs Discount Bonds",
       "category": "bonds",
-      "exam_weight": 2,
+      "exam_weight": 3,
       "prerequisites": [
         "fm.bond_terms"
       ],
@@ -409,7 +409,7 @@
       "id": "fm.callable_concept",
       "name": "Callable Bonds",
       "category": "bonds",
-      "exam_weight": 2,
+      "exam_weight": 3,
       "prerequisites": [
         "fm.bond_price"
       ],
@@ -448,7 +448,7 @@
       "id": "fm.dollar_vs_time",
       "name": "Dollar-Weighted vs Time-Weighted Return",
       "category": "alm",
-      "exam_weight": 2,
+      "exam_weight": 1,
       "prerequisites": [
         "fm.yield"
       ],
@@ -486,7 +486,7 @@
       "id": "fm.duration",
       "name": "Duration & Convexity",
       "category": "alm",
-      "exam_weight": 3,
+      "exam_weight": 4,
       "prerequisites": [
         "fm.annuities",
         "fm.bond_price"
@@ -546,7 +546,7 @@
       "id": "fm.full_immunization",
       "name": "Full Immunization",
       "category": "alm",
-      "exam_weight": 1,
+      "exam_weight": 2,
       "prerequisites": [
         "fm.redington"
       ],

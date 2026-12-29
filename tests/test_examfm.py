@@ -2,6 +2,7 @@
 from math import exp, log
 
 import engine.subjects  # noqa: F401  (registers generators + solvers)
+from engine.db import dao
 from engine.feedback.solve import worked_solution
 from engine.generation.base import generate
 from engine.subjects.examfm.generators import (
@@ -231,3 +232,17 @@ class TestYieldTermDuration:
             pv = [c * v ** t for c, t in zip(cfs, [1, 2, 3, 4], strict=True)]
             mac = sum(t * x for t, x in zip([1, 2, 3, 4], pv, strict=True)) / sum(pv)
             assert p.correct_answer == round(mac, 3)
+
+
+def test_topic_weights_sit_inside_the_soa_ranges(db):
+    """Ranges from the February 2027 Exam FM syllabus."""
+    ranges = {
+        "interest_theory": (5, 15), "annuities": (20, 30), "loans": (15, 25),
+        "bonds": (15, 25), "alm": (20, 30),
+    }
+    concepts = dao.get_concepts("examfm")
+    total = sum(c.exam_weight for c in concepts)
+    assert {c.category for c in concepts} == ranges.keys()
+    for category, (low, high) in ranges.items():
+        share = 100 * sum(c.exam_weight for c in concepts if c.category == category) / total
+        assert low <= share <= high, f"{category} at {share:.1f}%, SOA says {low}-{high}%"
