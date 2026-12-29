@@ -95,7 +95,7 @@ def _render_map(progress: dict) -> None:
         print(f"\n{domain}")
         for s in _by_domain(progress["subjects"])[domain]:
             glyphs = "".join(_glyph(c["displayed"]) for c in s["concepts"])
-            short = SUBJECTS[s["subject"]].title.split("none")[-1].strip()
+            short = SUBJECTS[s["subject"]].title.split(":")[-1].strip()
             print(f"  {glyphs}  {short} ({_pct(s['readiness'])})")
 
 

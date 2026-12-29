@@ -251,7 +251,7 @@ def run_global(n: int) -> None:
             builder = " · confidence builder"
         else:
             builder = ""
-        label = SUBJECTS[item.subject].title.split("none")[0].strip()
+        label = SUBJECTS[item.subject].title.split(":")[0].strip()
         print(f"\n--- item {loop.index}/{n}  [{label}]{builder} ---", end="")
         outcome = _run_item(loop, step)
         fatigued = _fatigue_note(loop.recent, fatigued)

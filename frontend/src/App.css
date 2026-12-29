@@ -43,6 +43,7 @@
 .app-spacer { flex: 1; }
 
 .bell {
+  font-size: 13px;
   position: relative;
   background: var(--surface2);
   border: none;
