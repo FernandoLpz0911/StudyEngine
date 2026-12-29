@@ -187,7 +187,7 @@ def submit_answer(body: AnswerIn) -> dict:
         raise HTTPException(404, "unknown session")
     item = loop.items.get(body.item_id)
     if item is None:
-        # Served before a restart: the built item is gone, so it can't be graded.
+        # Already answered, or served before a restart, so it can't be graded.
         # The client just asks for the next item on the same (rebuilt) session.
         raise HTTPException(404, "unknown item for this session")
 

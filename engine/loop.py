@@ -156,7 +156,8 @@ class StudyLoop:
         self, item_id: int, raw_answer: str, elapsed_ms: int, aided: bool = False
     ) -> AnswerOutcome:
         """Grade and save one answer, and update the session."""
-        item = self.items[item_id]
+        # Removed so that sending the same answer again cannot count as another review.
+        item = self.items.pop(item_id)
         res = service.settle_answer(
             item_id, item, raw_answer, elapsed_ms, self.tracker, aided=aided
         )

@@ -72,6 +72,7 @@ cd frontend && npm install && npm run dev       # http://localhost:5173
 ```bash
 pytest
 ruff check engine tests
+cd frontend && npm test
 ```
 
 There is also an optional PyTorch model that predicts which topics you would get wrong. Install
