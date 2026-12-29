@@ -34,6 +34,9 @@ The first run needs [Node](https://nodejs.org) to build the web page. Pick a sub
 Besides the study page there is a dashboard with your readiness per subject, a map of every topic, and
 a page for exploring probability distributions.
 
+Exam P and Exam FM also have timed mock exams with 30 questions in the real format. The result shows your
+score by topic next to the score the app expected from you.
+
 ## Subjects
 
 - `diffeq`: MATH 220 Differential Equations

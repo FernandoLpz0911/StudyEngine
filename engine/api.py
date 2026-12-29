@@ -15,6 +15,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 import engine.subjects  # noqa: F401  (registers generators + solvers)
+from engine import mock
 from engine.analytics.readiness import (
     concept_mastery,
     overall_progress,
@@ -112,6 +113,16 @@ class SettingIn(BaseModel):
 class ExamDateIn(BaseModel):
     subject: str
     date: str | None = None  # ISO YYYY-MM-DD, or null to clear
+
+
+class MockIn(BaseModel):
+    subject: str
+
+
+class MockAnswerIn(BaseModel):
+    choice: int | None = None
+    flagged: bool = False
+    seconds: int = 0
 
 
 class CardIn(BaseModel):
@@ -483,6 +494,69 @@ def subject_progress(subject: str) -> dict:
     if subject not in SUBJECTS:
         raise HTTPException(404, f"unknown subject '{subject}'")
     return subject_readiness(subject)
+
+
+def _mock_json(exam_id: int) -> dict:
+    try:
+        exam = mock.view(exam_id)
+    except KeyError as exc:
+        raise HTTPException(404, "unknown exam") from exc
+    for question in exam["questions"]:
+        question["question"] = latexify(question["question"])
+        question["steps"] = [latexify(step) for step in question.get("steps", [])]
+    return exam
+
+
+@api.get("/mock")
+def list_mocks() -> dict:
+    """The exams on offer, the one that is running, and earlier results."""
+    return {
+        "formats": [
+            {
+                "subject": key, "title": SUBJECTS[key].title,
+                "questions": f.questions, "minutes": f.minutes,
+            }
+            for key, f in mock.FORMATS.items()
+        ],
+        "open": mock.open_exam(),
+        "history": mock.history(),
+    }
+
+
+@api.post("/mock")
+def start_mock(body: MockIn) -> dict:
+    if body.subject not in mock.FORMATS:
+        raise HTTPException(422, f"no mock exam for '{body.subject}'")
+    if mock.open_exam() is not None:
+        raise HTTPException(409, "another exam is still running")
+    return _mock_json(mock.start(body.subject))
+
+
+@api.get("/mock/{exam_id}")
+def get_mock(exam_id: int) -> dict:
+    return _mock_json(exam_id)
+
+
+@api.post("/mock/{exam_id}/answers/{position}")
+def answer_mock(exam_id: int, position: int, body: MockAnswerIn) -> dict:
+    try:
+        mock.save_answer(exam_id, position, body.choice, body.flagged, body.seconds)
+    except KeyError as exc:
+        raise HTTPException(404, "unknown question") from exc
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    except mock.ExamOver as exc:
+        raise HTTPException(409, "this exam is over") from exc
+    return {"ok": True}
+
+
+@api.post("/mock/{exam_id}/finish")
+def finish_mock(exam_id: int) -> dict:
+    try:
+        mock.finish(exam_id)
+    except KeyError as exc:
+        raise HTTPException(404, "unknown exam") from exc
+    return _mock_json(exam_id)
 
 
 app.include_router(api)

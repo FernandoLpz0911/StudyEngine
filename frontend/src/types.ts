@@ -261,3 +261,50 @@ export interface GateStatus {
   ready_target: number;
   projection_passing: boolean;
 }
+
+export interface MockQuestion {
+  position: number;
+  question: string;
+  options: string[];
+  choice: number | null;
+  flagged: boolean | number;
+  steps: string[];
+  /** Only sent once the exam is over. */
+  correct?: number;
+  seconds?: number;
+  concept_name?: string;
+}
+
+export interface MockResult {
+  id: number;
+  subject: string;
+  started_at: string;
+  score: number;
+  answered: number;
+  total: number;
+  goal: number;
+  projected: number;
+  minutes_used: number;
+}
+
+export interface RunningMock {
+  id: number;
+  subject: string;
+  finished: false;
+  seconds_left: number;
+  questions: MockQuestion[];
+}
+
+export interface FinishedMock extends MockResult {
+  finished: true;
+  categories: { name: string; right: number; total: number }[];
+  questions: MockQuestion[];
+}
+
+export type Mock = RunningMock | FinishedMock;
+
+export interface MockList {
+  formats: { subject: string; title: string; questions: number; minutes: number }[];
+  open: number | null;
+  history: MockResult[];
+}
