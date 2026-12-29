@@ -106,15 +106,15 @@ def solve_annuity(kind: str, ask: str, p: dict) -> list[str]:
 
 @register_solver("fm_loan")
 def solve_loan(kind: str, ask: str, p: dict) -> list[str]:
-    i, n, loan = p["i"], p["n"], p["loan"]
+    i, loan, k = p["i"], p["loan"], p.get("k")
+    if ask == "balance_retrospective":
+        return ["Retrospective balance = L·(1+i)^k − PMT·s_k.",
+                f"= {_r(loan * (1 + i) ** k - p['pmt'] * _afv(i, k))}."]
+    n = p["n"]
     pmt = loan * i / (1 - (1 + i) ** -n)
-    k = p.get("k")
     if ask == "balance_prospective":
         return ["Prospective balance = PMT·a_(n−k).",
                 f"= {_r(pmt * _apv(i, n - k))}."]
-    if ask == "balance_retrospective":
-        return ["Retrospective balance = L·(1+i)^k − PMT·s_k.",
-                f"= {_r(loan * (1 + i) ** k - pmt * _afv(i, k))}."]
     if ask == "interest_portion":
         return ["Interest in payment k = PMT·(1 − v^(n−k+1)).",
                 f"= {_r(pmt * (1 - (1 + i) ** -(n - k + 1)))}."]

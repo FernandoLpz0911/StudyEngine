@@ -1,5 +1,8 @@
 """Answer keys for the Exam FM (financial mathematics) generators."""
+import re
 from math import exp, log
+
+import pytest
 
 import engine.subjects  # noqa: F401  (registers generators + solvers)
 from engine.db import dao
@@ -18,6 +21,7 @@ from engine.subjects.examfm.generators import (
     _apv,
     _irr,
 )
+from engine.subjects.examfm.matching import MATCH, REFINANCE, _bonds
 
 SEEDS = range(60)
 
@@ -92,7 +96,8 @@ class TestAnnuity:
 _ALL = {
     "fm_compound": COMPOUND, "fm_varforce": VARFORCE, "fm_annuity": ANNUITY,
     "fm_loan": LOAN, "fm_bond": BOND, "fm_yield": YIELD,
-    "fm_termstructure": TERM, "fm_duration": DURATION,
+    "fm_termstructure": TERM, "fm_duration": DURATION, "fm_match": MATCH,
+    "fm_refinance": REFINANCE,
 }
 
 
@@ -103,6 +108,68 @@ def test_every_ask_consistent():
                 p = generate(kind, ask, {}, seed)
                 assert _has_answer(p), (kind, ask, seed)
                 assert worked_solution(kind, ask, p.params), (kind, ask)
+
+
+def test_questions_do_not_print_their_own_formula():
+    for kind, asks in _ALL.items():
+        for ask in asks:
+            for seed in range(5):
+                statement = generate(kind, ask, {}, seed).statement.replace("δ(t) = ", "")
+                assert not re.search(r"\d-thly|[Σ∫≈^/]|v[ⁿ^]|\b[as]_|\(1\+", statement), statement
+
+
+def test_rates_are_believable():
+    for ask in YIELD:
+        for seed in range(500):
+            assert -0.05 < generate("fm_yield", ask, {}, seed).correct_answer < 0.3, (ask, seed)
+
+
+class TestMatching:
+    def test_values_and_durations_match(self):
+        for seed in SEEDS:
+            short = generate("fm_match", "amount_today", {}, seed)
+            debt, due, i, t1, t2 = (short.params[k] for k in ("debt", "due", "i", "t1", "t2"))
+            long = generate("fm_match", "maturity_value", {}, seed)
+            assert long.params == short.params
+            cost1, cost2 = short.correct_answer, long.correct_answer / (1 + i) ** t2
+            today = debt / (1 + i) ** due
+            assert cost1 + cost2 == pytest.approx(today, abs=0.02)
+            assert (t1 * cost1 + t2 * cost2) / today == pytest.approx(due, abs=1e-3)
+            # Matching this way covers the debt after the rate moves in either direction.
+            for moved in (i / 2, i * 2):
+                later = cost1 * (1 + i) ** t1 / (1 + moved) ** t1
+                later += long.correct_answer / (1 + moved) ** t2
+                assert later > debt / (1 + moved) ** due
+
+    def test_dedicated_bonds_pay_each_debt(self):
+        for seed in SEEDS:
+            p = generate("fm_match", "dedicated_cost", {}, seed)
+            face1, price1, face2, price2 = _bonds(p.params)
+            assert face1 > 0 and face2 > 0
+            coupon2 = face2 * p.params["r2"]
+            assert face1 * (1 + p.params["r1"]) + coupon2 == pytest.approx(p.params["d1"])
+            assert face2 + coupon2 == pytest.approx(p.params["d2"])
+            assert p.correct_answer == _rounded(p, price1 + price2)
+
+
+class TestRefinance:
+    def test_new_payment_clears_the_loan(self):
+        for seed in SEEDS:
+            p = generate("fm_refinance", "new_payment", {}, seed)
+            loan, i, n, k, j, m = (p.params[x] for x in ("loan", "i", "n", "k", "j", "m"))
+            old = loan * i / (1 - (1 + i) ** -n)
+            balance = loan
+            for _ in range(k):
+                balance = balance * (1 + i) - old
+            for _ in range(m):
+                balance = balance * (1 + j) - p.correct_answer
+            assert balance == pytest.approx(0, abs=0.5)
+
+    def test_a_lower_rate_saves_money(self):
+        for seed in SEEDS:
+            p = generate("fm_refinance", "payment_saved", {}, seed)
+            old = p.params["loan"] / _apv(p.params["i"], p.params["n"])
+            assert 0 < p.correct_answer < old
 
 
 class TestRateConversions:
@@ -185,9 +252,11 @@ class TestLoan:
             pmt = loan * i / (1 - (1 + i) ** -n)
             assert pp.correct_answer == _rounded(pp, pmt * _apv(i, n - k))
             pr = generate("fm_loan", "balance_retrospective", {}, seed)
-            i, n, loan, k = (pr.params[x] for x in ("i", "n", "loan", "k"))
-            pmt = loan * i / (1 - (1 + i) ** -n)
-            assert pr.correct_answer == _rounded(pr, loan * (1 + i) ** k - pmt * _afv(i, k))
+            i, pmt, loan, k = (pr.params[x] for x in ("i", "pmt", "loan", "k"))
+            by_year = loan
+            for _ in range(k):
+                by_year = by_year * (1 + i) - pmt
+            assert pr.correct_answer == _rounded(pr, by_year)
 
     def test_interest_plus_principal(self):
         for seed in SEEDS:
@@ -195,6 +264,15 @@ class TestLoan:
             i, n, loan, k = (pi.params[x] for x in ("i", "n", "loan", "k"))
             pmt = loan * i / (1 - (1 + i) ** -n)
             assert pi.correct_answer == _rounded(pi, pmt * (1 - (1 + i) ** -(n - k + 1)))
+
+    def test_final_payment_is_smaller_and_clears_the_loan(self):
+        for seed in range(500):
+            p = generate("fm_loan", "balloon", {}, seed)
+            balance = p.params["loan"]
+            for _ in range(p.params["n"] - 1):
+                balance = balance * (1 + p.params["i"]) - p.params["r"]
+            assert p.correct_answer == _rounded(p, balance * (1 + p.params["i"]))
+            assert 0 < p.correct_answer < p.params["r"]
 
     def test_sinking_fund(self):
         for seed in SEEDS:

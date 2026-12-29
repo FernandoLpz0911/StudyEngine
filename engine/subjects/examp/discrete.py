@@ -8,6 +8,8 @@ from scipy.stats import binom, geom, hypergeom, nbinom, poisson
 from engine.generation.base import Problem, make_mc_choices, register
 from engine.subjects.examp.moments import derivation
 
+NTH = {1: "1st", 2: "2nd", 3: "3rd", **{r: f"{r}th" for r in range(4, 21)}}
+
 
 @register("bernoulli")
 def gen_bernoulli(ask: str, ranges: dict, seed: int) -> Problem:
@@ -124,17 +126,17 @@ def gen_negbinomial(ask: str, ranges: dict, seed: int) -> Problem:
     if ask == "pmf_eq":
         ans = round(float(nbinom.pmf(k - r, r, p)), 4)
         stmt = (
-            f"X = trials until the {r}-th success, p = {p}. Find P(X = {k})."
+            f"X = trials until the {NTH[r]} success, p = {p}. Find P(X = {k})."
         )
         wrongs = [round(1 - ans, 4), round(float(nbinom.pmf(k - r + 1, r, p)), 4),
                   round(float(nbinom.cdf(k - r, r, p)), 4)]
     elif ask == "mean":
         ans = round(r / p, 4)
-        stmt = f"X = trials until {r}-th success, p = {p}. Find E[X]."
+        stmt = f"X = trials until the {NTH[r]} success, p = {p}. Find E[X]."
         wrongs = [round(r * q / p ** 2, 4), round(r / p ** 2, 4), round(r * q / p, 4)]
     elif ask == "variance":
         ans = round(r * q / p ** 2, 4)
-        stmt = f"X = trials until {r}-th success, p = {p}. Find Var(X)."
+        stmt = f"X = trials until the {NTH[r]} success, p = {p}. Find Var(X)."
         wrongs = [round(r / p, 4), round(r * q / p, 4), round(r / p ** 2, 4)]
     else:
         raise ValueError(f"Unknown ask '{ask}' for negbinomial")

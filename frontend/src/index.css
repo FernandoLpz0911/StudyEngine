@@ -28,6 +28,7 @@ body {
 }
 
 .muted { color: var(--muted); }
+button, input, select, textarea { font-family: inherit; }
 .small { font-size: 12px; }
 code { background: var(--surface2); padding: 1px 6px; border-radius: 4px; }
 

@@ -316,8 +316,9 @@ def gen_pareto(ask: str, ranges: dict, seed: int) -> Problem:
     if ask == "mean":
         ans = round(theta / (alpha - 1), 4)
         stmt = (
-            f"X ~ Pareto(α = {alpha}, θ = {theta}) "
-            f"with S(x) = (θ/(x+θ))^α. Find E[X]."
+            f"X ~ Pareto(α = {alpha}, θ = {theta}), with density "
+            f"f(x) = α·θ^α/(x+θ)^(α+1) for x > 0. "
+            f"Find E[X]."
         )
         wrongs = [round(theta / alpha, 4),
                   round(theta * (alpha - 1), 4),
@@ -327,8 +328,9 @@ def gen_pareto(ask: str, ranges: dict, seed: int) -> Problem:
         x = round(float(rng.uniform(0.5 * theta, 3.0 * theta)), 2)
         ans = round(float((theta / (x + theta)) ** alpha), 4)
         stmt = (
-            f"X ~ Pareto(α = {alpha}, θ = {theta}). "
-            f"Find P(X > {x}) = (θ/(x+θ))^α."
+            f"X ~ Pareto(α = {alpha}, θ = {theta}), with density "
+            f"f(x) = α·θ^α/(x+θ)^(α+1) for x > 0. "
+            f"Find P(X > {x})."
         )
         wrongs = [round(1 - ans, 4),
                   round(float((theta / (x + theta)) ** (alpha + 1)), 4),
@@ -342,7 +344,8 @@ def gen_pareto(ask: str, ranges: dict, seed: int) -> Problem:
         s2 = float((theta / (x2 + theta)) ** alpha)
         ans = round(s1 - s2, 4)
         stmt = (
-            f"X ~ Pareto(α = {alpha}, θ = {theta}). "
+            f"X ~ Pareto(α = {alpha}, θ = {theta}), with density "
+            f"f(x) = α·θ^α/(x+θ)^(α+1) for x > 0. "
             f"Find P({x1} < X < {x2})."
         )
         wrongs = [round(1 - ans, 4), round(s2, 4), round(s1, 4)]
@@ -370,8 +373,9 @@ def gen_weibull(ask: str, ranges: dict, seed: int) -> Problem:
         x = round(float(rng.uniform(0.5 * theta, 2.0 * theta)), 2)
         ans = round(float(np.exp(-((x / theta) ** alpha))), 4)
         stmt = (
-            f"X ~ Weibull(α = {alpha}, θ = {theta}) "
-            f"with S(x) = exp(−(x/θ)^α). Find P(X > {x})."
+            f"X ~ Weibull(α = {alpha}, θ = {theta}), with density "
+            f"f(x) = (α/θ)·(x/θ)^(α−1)·exp(−(x/θ)^α) for x > 0. "
+            f"Find P(X > {x})."
         )
         wrongs = [round(1 - ans, 4),
                   round(float(np.exp(-x / theta)), 4),
@@ -382,8 +386,9 @@ def gen_weibull(ask: str, ranges: dict, seed: int) -> Problem:
         x = round(float(rng.uniform(0.5 * theta, 2.0 * theta)), 2)
         ans = round(float(1 - np.exp(-((x / theta) ** alpha))), 4)
         stmt = (
-            f"X ~ Weibull(α = {alpha}, θ = {theta}). "
-            f"Find P(X ≤ {x}) = 1 − exp(−(x/θ)^α)."
+            f"X ~ Weibull(α = {alpha}, θ = {theta}), with density "
+            f"f(x) = (α/θ)·(x/θ)^(α−1)·exp(−(x/θ)^α) for x > 0. "
+            f"Find P(X ≤ {x})."
         )
         wrongs = [round(1 - ans, 4),
                   round(float(np.exp(-x / theta)), 4),
@@ -394,8 +399,9 @@ def gen_weibull(ask: str, ranges: dict, seed: int) -> Problem:
         g = float(gamma_fn(1 + 1 / alpha))
         ans = round(theta * g, 4)
         stmt = (
-            f"X ~ Weibull(α = {alpha}, θ = {theta}). "
-            f"Find E[X] = θ · Γ(1 + 1/α)."
+            f"X ~ Weibull(α = {alpha}, θ = {theta}), with density "
+            f"f(x) = (α/θ)·(x/θ)^(α−1)·exp(−(x/θ)^α) for x > 0. "
+            f"Find E[X]."
         )
         wrongs = [round(theta / alpha, 4),
                   round(theta * float(gamma_fn(1 + 2 / alpha)), 4),

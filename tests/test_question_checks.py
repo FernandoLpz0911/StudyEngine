@@ -106,3 +106,16 @@ def test_a_worked_example_is_never_the_question_itself(db):
     for _ in range(60):
         item = service.build_item(concept, None, stage="paired")
         assert item.example_statement != item.question
+
+
+@pytest.mark.parametrize("kind,ask,params", [
+    ("binomial", "cdf_ge", {"n": [5, 25], "p": [0.1, 0.9]}),
+    ("poisson", "cdf_ge", {"lam": [0.5, 8.0]}),
+    ("order_statistics", "min_max_prob", {"n": [2, 6]}),
+])
+def test_a_probability_question_is_never_nearly_certain(kind, ask, params):
+    for seed in range(200):
+        problem = generate(kind, ask, params, seed)
+        assert 0.005 <= problem.correct_answer <= 0.995
+        assert problem.seed == seed
+        assert generate(kind, ask, params, seed).statement == problem.statement

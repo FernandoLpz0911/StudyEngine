@@ -157,7 +157,7 @@ def _s_negbinomial(ask: str, params: dict) -> Solved:
         pr = round(p ** r, 6)
         qkr = round(q ** (k - r), 6)
         return Solved(ans, [
-            f"X = trials until {r}-th success, p = {p}",
+            f"X = trials until success number {r}, p = {p}",
             f"P(X = {k}) = C({k-1},{r-1}) · p^{r} · q^{{{k-r}}}",
             f"           = {nCk} · {pr} · {qkr}",
             f"           = {ans}",

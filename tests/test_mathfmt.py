@@ -77,3 +77,31 @@ def test_unclosed_bracket_in_prose_does_not_swallow_the_line():
 
 def test_parenthetical_prose_untouched():
     assert "$" not in latexify("Use the identity (see the notes) carefully.")
+
+
+def test_percent_sign_is_escaped():
+    # An unescaped % starts a comment in LaTeX, so the rest of the formula would vanish.
+    assert latexify("s₁ = 5.2%, s₂ = 6%.") == "$s₁ = 5.2\\%$, $s₂ = 6\\%$."
+
+
+def test_long_exponents_and_subscripts_stay_together():
+    # LaTeX raises only the first character unless the rest is in braces.
+    assert latexify("62000·v^10 = 5") == "$62000\\cdot v^{10} = 5$"
+    assert latexify("a_(n−k) + a_25") == "$a_{n−k} + a_{25}$"
+
+
+def test_a_letter_before_a_comparison_joins_the_formula():
+    assert latexify("for x > 0.") == "for $x > 0$."
+    assert latexify("Is a zero-coupon bond > 5?").startswith("Is a zero")
+
+
+def test_words_with_a_number_are_not_math():
+    assert latexify("a 2-year bond, years 1-4") == "a 2-year bond, years 1-4"
+
+
+def test_function_names_are_upright():
+    assert latexify("exp(−2) = 0.135") == "$\\mathrm{exp}(−2) = 0.135$"
+
+
+def test_factorials_keep_their_mark():
+    assert latexify("6!/(6−4)! = 360.") == "$6!/(6−4)! = 360$."

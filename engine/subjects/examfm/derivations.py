@@ -359,9 +359,7 @@ def _bal_pro(p: dict, ans: float) -> list[str]:
 
 @DERIVATIONS.register("fm_loan", "balance_retrospective")
 def _bal_retro(p: dict, ans: float) -> list[str]:
-    loan, i, n, k = p["loan"], p["i"], p["n"], p["k"]
-    a_n = (1 - _v(i) ** n) / i
-    r = loan / a_n
+    loan, i, r, k = p["loan"], p["i"], p["pmt"], p["k"]
     return [
         "The retrospective method looks *backward*: accumulate the loan, then "
         "subtract what the payments made so far have accumulated to.",
@@ -370,7 +368,7 @@ def _bal_retro(p: dict, ans: float) -> list[str]:
         f"Payments accumulated: {num(r, 4)}·s_{k} = "
         f"{num(r * ((1 + i) ** k - 1) / i, 4)}",
         f"B = {num(ans)}",
-        "It must agree with the prospective answer; same loan, two viewpoints.",
+        "This is the quick way when the number of payments is not given.",
     ]
 
 

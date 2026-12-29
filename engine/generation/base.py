@@ -68,6 +68,14 @@ def register(kind: str) -> Callable:
     return decorator
 
 
+_ASKS_PROBABILITY = re.compile(r"(Find|Calculate) (P\([^)]*[A-Z<>≤≥]|the probability)")
+
+
+def _too_obvious(problem: Problem) -> bool:
+    asks_probability = _ASKS_PROBABILITY.search(problem.statement)
+    return bool(asks_probability) and not 0.005 <= problem.correct_answer <= 0.995
+
+
 def generate(kind: str, ask: str, params: dict, seed: int) -> Problem:
     """Run the generator registered for `kind`, and attach a derivation if it did not build its
     own.
@@ -76,6 +84,14 @@ def generate(kind: str, ask: str, params: dict, seed: int) -> Problem:
     if fn is None:
         raise ValueError(f"No generator registered for kind '{kind}'")
     problem = fn(ask, params, seed)
+    # Random numbers can make an event nearly certain or nearly impossible, and then every wrong
+    # method rounds to the right answer. The new seeds come from the old one, so the same seed
+    # still rebuilds the same question.
+    for attempt in range(1, 40):
+        if not _too_obvious(problem):
+            break
+        problem = fn(ask, params, seed + attempt * 2**32)
+    problem.seed = seed
     if not problem.explain:
         from engine.feedback.derive import DERIVATIONS
         problem.explain = DERIVATIONS.steps(

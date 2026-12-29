@@ -48,6 +48,7 @@ from engine.subjects.diffeq import solve as _diffeq_solve  # noqa: E402, F401
 from engine.subjects.econ import generators as _econ_gen  # noqa: E402, F401
 from engine.subjects.econ import solve as _econ_solve  # noqa: E402, F401
 from engine.subjects.examfm import generators as _fm_gen  # noqa: E402, F401
+from engine.subjects.examfm import matching as _fm_matching  # noqa: E402, F401
 from engine.subjects.examfm import solve as _fm_solve  # noqa: E402, F401
 from engine.subjects.proofs import generators as _proofs_gen  # noqa: E402, F401
 from engine.subjects.proofs import solve as _proofs_solve  # noqa: E402, F401

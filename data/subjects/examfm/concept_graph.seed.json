@@ -329,7 +329,7 @@
       "id": "fm.refinancing",
       "name": "Refinancing",
       "category": "loans",
-      "exam_weight": 2,
+      "exam_weight": 1,
       "prerequisites": [
         "fm.balance_methods"
       ],
@@ -342,6 +342,25 @@
           "add all remaining original payments",
           "use the original payment unchanged"
         ]
+      }
+    },
+    {
+      "id": "fm.refinance_problems",
+      "name": "Refinancing Problems",
+      "category": "loans",
+      "exam_weight": 1,
+      "prerequisites": [
+        "fm.refinancing"
+      ],
+      "theory_md": "## Two loans in a row\n\n1. Find the old payment from the original loan, rate and term.\n2. Find the balance: the present value, **at the old rate**, of the payments still left.\n3. Treat that balance as a new loan at the **new** rate and term.\n\nWith $k$ of $n$ payments made and $m$ new payments at rate $j$:\n\n$B_k=\\text{PMT}\\cdot a_{\\overline{n-k}|i}$ and $\\text{PMT}_{new}=\\dfrac{B_k}{a_{\\overline{m}|j}}$.\n\nA common mistake is to use the new rate for the balance.\n",
+      "generator": {
+        "kind": "fm_refinance",
+        "params": {
+          "ask": [
+            "new_payment",
+            "payment_saved"
+          ]
+        }
       }
     },
     {
@@ -527,7 +546,7 @@
       "id": "fm.redington",
       "name": "Redington Immunization",
       "category": "alm",
-      "exam_weight": 2,
+      "exam_weight": 1,
       "prerequisites": [
         "fm.duration"
       ],
@@ -546,7 +565,7 @@
       "id": "fm.full_immunization",
       "name": "Full Immunization",
       "category": "alm",
-      "exam_weight": 2,
+      "exam_weight": 1,
       "prerequisites": [
         "fm.redington"
       ],
@@ -578,6 +597,28 @@
           "matching only present values",
           "maximizing portfolio convexity"
         ]
+      }
+    },
+    {
+      "id": "fm.matching_problems",
+      "name": "Immunization & Cash-Flow Matching Problems",
+      "category": "alm",
+      "exam_weight": 2,
+      "prerequisites": [
+        "fm.redington",
+        "fm.full_immunization",
+        "fm.cashflow_matching"
+      ],
+      "theory_md": "## One debt, two zero-coupon bonds\n\nA zero-coupon bond's Macaulay duration is its term. To cover a debt due at time $T$ with bonds that mature at $t_1<T<t_2$:\n\n1. Total cost today is the present value of the debt.\n2. Durations match when $w\\,t_1+(1-w)\\,t_2=T$, so $w=\\dfrac{t_2-T}{t_2-t_1}$ goes in the shorter bond.\n3. To get what a bond pays at maturity, grow its cost at the same rate.\n\n## Exact matching\n\nWork **backwards**. Buy the longest bond first, because its coupons also pay part of the earlier debts. Then buy the shorter bond for what is left, and price each bond at its own yield.\n",
+      "generator": {
+        "kind": "fm_match",
+        "params": {
+          "ask": [
+            "amount_today",
+            "maturity_value",
+            "dedicated_cost"
+          ]
+        }
       }
     }
   ]
