@@ -12,6 +12,7 @@ import numpy as np
 from engine import service
 from engine.config import GLOBAL_COOLDOWN, GLOBAL_WARMUP, RETRY_GAP
 from engine.db import dao
+from engine.db.connection import transaction
 from engine.engagement import (
     RecordTracker,
     combo_break_message,
@@ -158,9 +159,14 @@ class StudyLoop:
         """Grade and save one answer, and update the session."""
         # Removed so that sending the same answer again cannot count as another review.
         item = self.items.pop(item_id)
-        res = service.settle_answer(
-            item_id, item, raw_answer, elapsed_ms, self.tracker, aided=aided
-        )
+        try:
+            with transaction():
+                res = service.settle_answer(
+                    item_id, item, raw_answer, elapsed_ms, self.tracker, aided=aided
+                )
+        except Exception:
+            self.items[item_id] = item  # nothing was saved, so it can be sent again
+            raise
 
         concept = dao.get_concept(item.concept_id)
         exam_weight = concept.exam_weight if concept else 1

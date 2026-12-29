@@ -11,7 +11,8 @@ CREATE TABLE IF NOT EXISTS concept (
     card_distractors TEXT,                  -- JSON array of wrong options
     card_explanations TEXT,                 -- JSON {distractor: why-it's-wrong}
     theory_md       TEXT,
-    exam_weight     INTEGER NOT NULL DEFAULT 1
+    exam_weight     INTEGER NOT NULL DEFAULT 1,
+    retired         INTEGER NOT NULL DEFAULT 0  -- no longer in its subject file
 );
 
 CREATE TABLE IF NOT EXISTS concept_prereq (

@@ -101,7 +101,7 @@ def count_unseen_concepts(subject: str) -> int:
             """
             SELECT COUNT(*) AS n FROM concept c
             LEFT JOIN card_state cs ON cs.concept_id = c.id
-            WHERE c.subject = ? AND COALESCE(cs.reps, 0) = 0
+            WHERE c.subject = ? AND c.retired = 0 AND COALESCE(cs.reps, 0) = 0
             """,
             (subject,),
         ).fetchone()
@@ -112,7 +112,7 @@ def get_concepts(subject: str) -> list[Concept]:
     """All concepts for a subject, each with its prerequisite list."""
     with get_connection() as conn:
         rows = conn.execute(
-            "SELECT * FROM concept WHERE subject = ? ORDER BY id", (subject,)
+            "SELECT * FROM concept WHERE subject = ? AND retired = 0 ORDER BY id", (subject,)
         ).fetchall()
         prereq_rows = conn.execute("SELECT * FROM concept_prereq").fetchall()
 
@@ -138,7 +138,9 @@ def get_concept(concept_id: str) -> Concept | None:
 def list_subjects() -> list[str]:
     """Distinct subjects present in the database."""
     with get_connection() as conn:
-        rows = conn.execute("SELECT DISTINCT subject FROM concept ORDER BY subject").fetchall()
+        rows = conn.execute(
+            "SELECT DISTINCT subject FROM concept WHERE retired = 0 ORDER BY subject"
+        ).fetchall()
     return [r["subject"] for r in rows]
 
 
@@ -577,7 +579,8 @@ def suppressed_concept_ids(today: date | None = None) -> set[str]:
     today = (today or _local_today()).isoformat()
     with get_connection() as conn:
         rows = conn.execute(
-            "SELECT concept_id FROM concept_suppression WHERE until IS NULL OR until > ?",
+            "SELECT concept_id FROM concept_suppression WHERE until IS NULL OR until > ? "
+            "UNION SELECT id FROM concept WHERE retired = 1",
             (today,),
         ).fetchall()
     return {r["concept_id"] for r in rows}
@@ -998,7 +1001,7 @@ def leeches() -> list[dict]:
         rows = conn.execute(
             "SELECT cs.concept_id AS id, c.name AS name, c.subject AS subject, "
             "cs.lapses AS lapses FROM card_state cs JOIN concept c ON c.id = cs.concept_id "
-            "WHERE cs.lapses >= ? ORDER BY cs.lapses DESC",
+            "WHERE cs.lapses >= ? AND c.retired = 0 ORDER BY cs.lapses DESC",
             (LEECH_LAPSES,),
         ).fetchall()
     return [dict(r) for r in rows]

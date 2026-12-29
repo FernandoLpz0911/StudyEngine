@@ -62,6 +62,9 @@ python -m engine.cli.dashboard                  # readiness per subject
 Edit `data/subjects/<key>/concept_graph.seed.json`. Each concept is a generator or a recall card, with
 optional `prerequisites` and `exam_weight`. Your review history is kept when it reloads.
 
+A topic you remove from the file disappears from the app, and its
+old answers stay in the database.
+
 For a new subject with generated problems, add a folder in `engine/subjects/`. `databases` is a good one to
 copy.
 
