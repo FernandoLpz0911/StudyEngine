@@ -1,9 +1,7 @@
-"""P5.1 — SQLite interactions → padded DKT sequences.
+"""Turns answers from SQLite into padded sequences.
 
-Each session becomes one sequence of (concept_index, is_correct) steps.
-Encoding: step t → 2M one-hot, where index = concept_idx if correct else
-concept_idx + M.  Target at step t = is_correct of step t+1, gathered at
-concept_index of step t+1.  Padded steps are masked out of the loss.
+At step t the input is a one-hot vector of size 2M: concept_idx if the answer was correct,
+concept_idx + M if not. The target is the next step's result.
 """
 from __future__ import annotations
 
@@ -21,14 +19,14 @@ Step = tuple[int, int, float]  # (concept_idx, is_correct, time_days)
 
 
 class DKTBatch(NamedTuple):
-    inputs: torch.Tensor    # (B, T, 2M + n_features) — one-hot history + time features
-    targets: torch.Tensor   # (B, T)      — 0/1 next-step outcome
-    t_indices: torch.Tensor # (B, T)      — concept index of next step (for gather)
-    mask: torch.Tensor      # (B, T) bool — True where step is valid
+    inputs: torch.Tensor    # (B, T, 2M + n_features); one-hot history + time features
+    targets: torch.Tensor   # (B, T); 0/1 next-step outcome
+    t_indices: torch.Tensor # (B, T); concept index of next step (for gather)
+    mask: torch.Tensor      # (B, T) bool; True where step is valid
 
 
 def _epoch_days(iso: str | None, fallback: float) -> float:
-    """ISO timestamp → days since epoch; fallback (sequence position) if unparseable."""
+    """ISO timestamp -> days since epoch; fallback (sequence position) if unparseable."""
     if not iso:
         return fallback
     try:
@@ -71,13 +69,7 @@ def encode_sequence(
     seq: list[Step],
     n_concepts: int,
 ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
-    """Encode one session sequence into tensors (before padding).
-
-    Returns:
-        x      — (T-1, 2M + n_features) float one-hot input + time features
-        target — (T-1,)    float 0/1 next-step outcome
-        t_idx  — (T-1,)    long  next-step concept index (for loss gather)
-    """
+    """Turn one session into tensors, before padding."""
     M = n_concepts
     T = len(seq)
     x = torch.zeros(T - 1, 2 * M + N_DKT_FEATURES)
@@ -100,11 +92,7 @@ def encode_sequence(
 
 
 def encode_history(history: list[Step], n_concepts: int) -> torch.Tensor:
-    """Encode a timed (concept_idx, is_correct, time_days) history into model input.
-
-    Returns a (T, 2M + n_features) tensor for live inference — one row per past
-    step, no targets. Time features use the same scheme as training.
-    """
+    """Turn a (concept_idx, is_correct, time_days) history into model input."""
     M = n_concepts
     x = torch.zeros(len(history), 2 * M + N_DKT_FEATURES)
     features = encode_features([(concept_idx, t) for concept_idx, _, t in history])

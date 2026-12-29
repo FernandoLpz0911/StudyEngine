@@ -1,15 +1,6 @@
-"""Copy the rich Exam P teaching write-ups from LearningModel into `examp`.
+"""Copy the Exam P theory notes from the older LearningModel project into `examp`:
 
-The ancestor project ../LearningModel holds full markdown theory (## Why /
-Intuition / Formulas / Worked Example / Key Properties / Exam Gotchas, with LaTeX
-and tables) for the same 44 concept ids `examp` uses. This replaces examp's
-one-line `theory_md` stubs with that content. Run once:
-
-    python -m scripts.port_examp_theory
-
-then re-seed (INSERT OR REPLACE updates concepts, keeps review history):
-
-    python -c "from engine.db.seed import load_subject; load_subject('examp')"
+python -m scripts.port_examp_theory. Load the subject again afterwards to use them.
 """
 from __future__ import annotations
 

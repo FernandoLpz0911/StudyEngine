@@ -1,35 +1,9 @@
-"""What the learner would score if they sat the exam today.
+"""The score the learner would get if they took the exam today.
 
-Readiness used to be a count of concepts over a mastery threshold. That number is
-not calibrated to anything the exam decides: a plan implying roughly 88% accuracy
-per concept reported as "6 of 34 mastered", which reads as a failure and is a
-comfortable pass. Worse, optimising it recommended dropping ten low-weight
-concepts — a change that a projected score shows *costs* about a mark, because a
-dropped concept still appears on the paper and is then guessed (ADR-0012).
-
-So readiness is a projected raw score against the pass mark. Mastery keeps its
-job as the per-concept signal behind drills and resting; it is no longer the
-headline.
-
-The model is deliberately conservative in two places and honest in a third:
-
-- `accuracy × retention`, *not* mastery. Mastery multiplies in a rep-confidence
-  term, which measures how much evidence there is rather than how good the
-  learner is; folding it into the estimate marks down a concept for being
-  lightly practised and then again for being uncertain.
-- practice is free response and the sitting is five-option multiple choice, so
-  measured accuracy understates exam accuracy.
-- the guessing floor is credited, because a blank guess on five options really
-  does score one in five.
-
-That second point used to be *false in the data* and quietly broke the third.
-Practice was gated behind a mastery threshold nothing reached, so the whole log
-was four-option multiple choice — which meant the guessing floor was baked into
-`accuracy` and then added again by `p_exam`, counting luck twice. Generator items
-are now always free response and historical rates are guessing-corrected in the
-DAO, so the floor is applied exactly once, to clean unaided evidence (ADR-0014).
-
-The arithmetic is pure; only `projected_score` reads the database.
+For each concept, the chance of solving a question is accuracy times retention, both from
+unaided answers. A blind guess on five options is right one time in five, so that is the lowest
+chance any concept gets. The total is weighted by exam weight. Only `projected_score` reads the
+database.
 """
 from __future__ import annotations
 
@@ -44,32 +18,20 @@ from engine.config import (
 
 
 def p_skill(accuracy: float | None, retention: float) -> float:
-    """Probability of solving a question on this concept unaided.
-
-    None accuracy means never answered, which is zero skill rather than an
-    unknown to be guessed at generously.
-    """
+    """Probability of solving a question on this concept unaided. Never answered counts as zero."""
     if accuracy is None:
         return 0.0
     return max(0.0, min(1.0, accuracy * retention))
 
 
 def p_exam(skill: float, guess: float = EXAM_GUESS_P) -> float:
-    """Probability of *marking* a question right, skill or luck.
-
-    Even total ignorance scores the guessing floor on a multiple-choice paper, so
-    the floor is what an unstudied concept is worth — not zero.
-    """
+    """Probability of marking the right choice, by skill or by guessing."""
     skill = max(0.0, min(1.0, skill))
     return skill + (1.0 - skill) * guess
 
 
 def concept_p_exam(concept_id: str, now=None) -> float:
-    """One concept's chance of being marked right, on the model above.
-
-    Shared by the projection and by drill targeting so the number the readout
-    reports and the number that decides what gets practised cannot drift apart.
-    """
+    """One concept's chance of being marked right. Also used to choose what to drill."""
     from datetime import UTC, datetime
 
     from engine.analytics.readiness import unaided_retention
@@ -82,10 +44,7 @@ def concept_p_exam(concept_id: str, now=None) -> float:
     if state.reps == 0:
         return p_exam(0.0)
     accuracy = dao.get_concept_accuracy(concept_id, window=MASTERY_ACCURACY_WINDOW)
-    # Both factors unaided (ADR-0014): accuracy is solo-only and guessing-
-    # corrected, and retention decays from the last solo answer rather than the
-    # last review of any kind. Filtering only the first left the second free to
-    # carry scaffolded credit into the headline number.
+    # Both numbers only use unaided answers. Retention decays from the last solo answer.
     return p_exam(p_skill(accuracy, unaided_retention(concept_id, state, now)))
 
 
@@ -108,12 +67,9 @@ class Projection:
 
 
 def projected_score(subject: str) -> Projection:
-    """Expected raw score, from each concept's measured accuracy and retention.
+    """Expected raw score from each concept's accuracy and retention.
 
-    Every concept in the subject contributes, whether or not it has been studied:
-    the exam asks about all of them, and an unstudied one is answered at the
-    guessing floor. That is what makes the number comparable across plans that
-    cover different amounts of the syllabus.
+    Concepts not studied yet count at the guessing chance, since the exam asks about them too.
     """
     from datetime import UTC, datetime
 

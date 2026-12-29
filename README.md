@@ -2,28 +2,22 @@
 
 [![CI](https://github.com/FernandoLpz0911/StudyEngine/actions/workflows/ci.yml/badge.svg)](https://github.com/FernandoLpz0911/StudyEngine/actions/workflows/ci.yml)
 
-Adaptive study tool for several university courses at once. One engine — **FSRS
-spaced repetition** + a **prerequisite concept graph** — decides what you should
-review next, every day, across all your subjects. Everything is auto-graded from a
-computed key; there is no self-rating.
+A study app for several of my courses at once. It decides what to review each day using FSRS spaced
+repetition and a map of which topics depend on which, and it grades every answer itself.
 
 ![Exam P study screen: a short lesson, a worked solution, and a box for typing the answer](docs/screenshot.png)
 
 ## How it decides what comes next
 
-1. **When a concept is due.** FSRS estimates how likely you are to still remember each
-   concept. Whether you were right and how long you took set the next review date.
-2. **Which review comes first.** Overdue concepts are ranked by how likely you are to have
-   forgotten them, times how much they count on the exam.
-3. **When something new opens.** A concept unlocks once its prerequisites have been seen.
-   Among unlocked ones, those that unlock the most later concepts go first, because
-   ranking by exam weight alone left whole topics stuck behind low-weight basics.
-4. **When to hold back.** New concepts stop while recent accuracy is low, so a struggling
-   learner is not handed more to forget. Close to an exam the coverage deadline overrides
-   this, since a topic never seen cannot be recovered later.
+1. FSRS estimates how likely you are to still remember each topic. Whether you were right, and how long
+   you took, sets the next review.
+2. Overdue topics are ordered by how likely you are to have forgotten them and how much they count on
+   the exam.
+3. A new topic opens once you have seen its prerequisites. The ones that unlock the most other topics
+   go first.
+4. New topics pause while your recent accuracy is low, unless the exam is close.
 
-The code is in [`engine/scheduler/policy.py`](engine/scheduler/policy.py). The reasons behind
-each rule are in the [decision records](docs/adr/).
+The code is in [`engine/scheduler/policy.py`](engine/scheduler/policy.py).
 
 ## Run it
 
@@ -31,78 +25,56 @@ each rule are in the [decision records](docs/adr/).
 python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 
-python -m engine.cli.app        # → opens http://127.0.0.1:8000 in your browser
+python -m engine.cli.app        # opens http://127.0.0.1:8000 in your browser
 ```
 
-`requirements.txt` is all you need — the engine runs fully on FSRS alone. That one
-command builds the app (first run needs [Node](https://nodejs.org)), serves it, and
-opens it. Pick a subject, answer by typing a value or choosing `a`–`d`, and it schedules your next review for you. Progress is saved in
-`data/app.db`, so you can close it and pick up where you left off.
+The first run needs [Node](https://nodejs.org) to build the web page. Pick a subject, type your answer
+(or choose a to d on a card), and the next review is scheduled for you. Progress is saved in `data/app.db`.
 
-Three tabs:
+Besides the study page there is a dashboard with your readiness per subject, a map of every topic, and
+a page for exploring probability distributions.
 
-- **Study** — the session. Answer items; get the worked solution or correct answer
-  every time. Fast + correct is treated as easier and pushed further out; wrong
-  comes back sooner.
-- **Dashboard** — readiness per subject and per concept.
-- **Knowledge Map** — every concept as a glyph that brightens `░▒▓█` as you master it.
+## Subjects
 
-## What you can study
+- `diffeq`: MATH 220 Differential Equations
+- `databases`: CS 480 Database Systems
+- `proofs`: MATH 215 Introduction to Proofs
+- `econ`: ECON 111 Freakonomics
+- `examfm`: Exam FM (Financial Mathematics)
+- `examp`: Exam P (Probability)
 
-| Key | Course | Type |
-|---|---|---|
-| `diffeq` | MATH 220 Differential Equations | computational problems |
-| `databases` | CS 480 Database Systems | problems + concept cards |
-| `proofs` | MATH 215 Intro to Advanced Math | problems + concept cards |
-| `econ` | ECON 111 Freakonomics | problems + concept cards |
-| `examfm` | Exam FM (Financial Mathematics) | problems + concept cards |
-| `examp` | Exam P (Probability) | computational problems |
+Most questions are generated with new numbers each time and come with a worked solution. Topics without a
+formula, like proof techniques, use multiple choice cards.
 
-Two kinds of items. **Problems** are generated algorithmically with closed-form
-answers and a deterministic worked solution — no LLM. **Concept cards** are
-multiple-choice for topics that have no formula (proof techniques, ACID, economic
-intuitions).
-
-## Prefer the terminal?
-
-The CLI *is* the engine — the app is a thin layer over it.
+## Use it in the terminal
 
 ```bash
 python -m engine.cli.study --n 12               # mixed session across all subjects
-python -m engine.cli.study --subject diffeq     # cram one subject before an exam
+python -m engine.cli.study --subject diffeq     # one subject
 python -m engine.cli.dashboard                  # readiness per subject
-python -m engine.cli.dashboard --map            # knowledge map
 ```
 
 ## Add your own content
 
-Edit a subject's seed file at `data/subjects/<key>/concept_graph.seed.json`. A
-concept is either a generator or a recall card, with optional `prerequisites` and
-`exam_weight`. Re-running re-seeds concepts without wiping your review history.
+Edit `data/subjects/<key>/concept_graph.seed.json`. Each concept is a generator or a recall card, with
+optional `prerequisites` and `exam_weight`. Your review history is kept when it reloads.
 
-For a new **generator** subject, write generators in `engine/subjects/<key>/`
-(register with `@register("kind")`) and point concepts at them —
-`engine/subjects/diffeq/` is the template.
+For a new subject with generated problems, add a folder in `engine/subjects/`. `databases` is a good one to
+copy.
 
-## Going further
+## Development
 
-- **Neural knowledge tracing (optional).** The engine runs fine on FSRS alone. To
-  add the DKT model that sharpens weak-concept selection:
-  ```bash
-  pip install -r requirements-dkt.txt --extra-index-url https://download.pytorch.org/whl/cpu
-  python -m engine.cli.train
-  ```
-- **Dev mode** with hot reload (two terminals):
-  ```bash
-  uvicorn engine.api:app --port 8000
-  cd frontend && npm install && npm run dev      # → http://localhost:5173
-  ```
-  API is served under `/api/*`: `/api/subjects`, `/api/session`,
-  `/api/session/{id}/next`, `/api/answer`, `/api/mnemonic`, `/api/stats`,
-  `/api/me`, `/api/progress`, `/api/progress/{subject}`.
-- **Tests.**
-  ```bash
-  pytest
-  ruff check engine tests
-  ```
-- **Design & roadmap** — `docs/ROADMAP.md`, `docs/ARCHITECTURE.md`.
+```bash
+uvicorn engine.api:app --port 8000
+cd frontend && npm install && npm run dev       # http://localhost:5173
+```
+
+```bash
+pytest
+ruff check engine tests
+```
+
+There is also an optional PyTorch model that predicts which topics you would get wrong. Install
+`requirements-dkt.txt` and run `python -m engine.cli.train`. The app works fine without it.
+
+[docs/design.md](docs/design.md) explains how it works in more detail.

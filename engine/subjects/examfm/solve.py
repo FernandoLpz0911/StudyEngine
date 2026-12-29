@@ -144,8 +144,8 @@ def solve_bond(kind: str, ask: str, p: dict) -> list[str]:
         i, n1, n2 = p["i"], p["n1"], p["n2"]
         p1 = coupon * _apv(i, n1) + face * (1 + i) ** -n1
         p2 = coupon * _apv(i, n2) + face * (1 + i) ** -n2
-        return [f"Price at each call date: year {n1} → {_r(p1)}, "
-                f"year {n2} → {_r(p2)}.",
+        return [f"Price at each call date: year {n1} -> {_r(p1)}, "
+                f"year {n2} -> {_r(p2)}.",
                 f"Use the minimum to guarantee the yield: {_r(min(p1, p2))}."]
     i, n = p["i"], p["n"]
     price = coupon * _apv(i, n) + face * (1 + i) ** -n

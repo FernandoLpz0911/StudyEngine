@@ -1,12 +1,6 @@
-"""A private uvicorn for the gate, on its own port.
+"""Runs the API for the gate on its own port, so it does not clash with the app.
 
-The gate serves the same FastAPI app the normal launcher does, but on
-`GATE_PORT` rather than 8000, so raising the gate never collides with (or gets
-silently hijacked by) a normal `python -m engine.cli.app` already running.
-
-Runs in-process on a daemon thread: when the gate exits — cleanly, on a deadman
-kill, or by dying outright — the server goes with it, and no orphan is left
-serving the study API on a stray port.
+It runs in a thread and stops when the gate does.
 """
 from __future__ import annotations
 

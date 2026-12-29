@@ -94,9 +94,7 @@ class TestRebuild:
             assert client.get(f"/api/session/{sid}/next").status_code == 404
 
     def test_resident_session_404s_after_done_without_a_restart(self, db):
-        # A long-running server keeps the session in memory. Once it hits done it
-        # must not keep serving from that resident copy — the done path evicts it,
-        # so the very next request 404s even though _sessions was never cleared.
+        # The finished session must be dropped from memory too, so the next request gives a 404.
         from engine import settings
         settings.set_value("new_per_day", 1)
         with _client() as client:

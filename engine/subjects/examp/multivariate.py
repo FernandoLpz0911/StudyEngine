@@ -102,9 +102,7 @@ def gen_conditional_dist(ask: str, ranges: dict, seed: int) -> Problem:
         )
         wrongs = [round(float(table[1, j]), 4), round(float(py[j]), 4),
                   round(float(table[0, j] / px[0]), 4)]
-        # Which j was asked has to be logged: it is drawn from the rng, so a
-        # solution rebuilt from `params` alone cannot recover it, and the worked
-        # solution silently answered for j=0 whatever the question said.
+        # Save which j was asked, since the solution is rebuilt from `params`.
         extra = {"j": j}
     elif ask == "cond_prob":
         # P(Y ≤ 1 | X = 0)
@@ -127,10 +125,8 @@ def gen_conditional_dist(ask: str, ranges: dict, seed: int) -> Problem:
 def gen_independence_rv(ask: str, ranges: dict, seed: int) -> Problem:
     rng = np.random.default_rng(seed)
     if ask == "is_independent":
-        # Half the tables are built independent (an outer product of marginals) and
-        # half are not. Always generating the independent case made the answer both
-        # a foregone conclusion and a lookup: the product of the marginals equalled
-        # a cell already printed in the table, so nothing had to be computed.
+        # Half of the tables are independent and half are not, so the answer has to be worked
+        # out.
         if rng.random() < 0.5:
             table = np.round(np.outer(rng.dirichlet([2, 3]), rng.dirichlet([3, 2, 3])), 4)
         else:
@@ -329,7 +325,7 @@ def gen_sum_distribution(ask: str, ranges: dict, seed: int) -> Problem:
     n = int(rng.integers(2, 6))
     lam = round(float(rng.uniform(0.5, 3.0)), 2)
 
-    # S = X₁ + ... + Xₙ, Xᵢ ~ Exp(λ) iid → S ~ Gamma(n, 1/λ)
+    # S = X₁ + ... + Xₙ, Xᵢ ~ Exp(λ) iid -> S ~ Gamma(n, 1/λ)
     mean_s = round(n / lam, 4)
     var_s = round(n / lam ** 2, 4)
 
@@ -405,7 +401,7 @@ def gen_clt(ask: str, ranges: dict, seed: int) -> Problem:
 
     extra: dict = {}
     if ask == "clt_prob":
-        # P(X̄ ≤ c) — approximate using CLT
+        # P(X̄ ≤ c): approximate using CLT
         c = round(mu * rng.uniform(0.8, 1.2), 2)
         z = round((c - mu) / (sigma2 / n) ** 0.5, 4)
         extra = {"c": c, "z": z}

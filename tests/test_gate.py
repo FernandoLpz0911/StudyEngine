@@ -1,9 +1,4 @@
-"""Study gate: quota counting, bail ration, and the exam-date lifecycle.
-
-Everything here is the headless half of the gate — no display, no PyGObject, no
-GNOME. That split is the point: the decision of whether to block the desktop is
-testable, and only the window that carries it out needs a screen.
-"""
+"""The study gate: counting the quota, limiting bails, and stopping after the exam."""
 from datetime import date, datetime, timedelta
 
 import pytest
@@ -145,11 +140,7 @@ class TestExamLifecycle:
 
 
 class TestKeybindingTypes:
-    """The 'no binding' literal must match the GVariant type gsettings printed.
-
-    Sending `''` to an array key is rejected, so a mis-typed empty silently
-    leaves that shortcut armed behind the gate.
-    """
+    """The "no binding" value must match the type gsettings printed."""
 
     def test_populated_array(self):
         assert keys._empty_for("['<Super>Tab']") == "[]"

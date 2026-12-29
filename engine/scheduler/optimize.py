@@ -1,11 +1,4 @@
-"""Personalized FSRS parameters fitted to the learner's own review log.
-
-The default FSRS weights are population averages; after enough graded reviews the
-optimizer (py-fsrs, gradient descent over the retrievability loss) re-fits all 21
-weights to this learner, so intervals match how *they* actually forget. Fitted
-parameters are stored in the `setting` table and picked up by the scheduler on the
-next review — nothing else changes, grading stays objective.
-"""
+"""Fits FSRS parameters to the learner's own reviews."""
 from __future__ import annotations
 
 import json
@@ -32,11 +25,7 @@ def stored_parameters() -> tuple[float, ...] | None:
 
 
 def review_logs() -> list[ReviewLog]:
-    """The graded interaction history as py-fsrs ReviewLogs, oldest first.
-
-    py-fsrs wants integer card ids; concept ids are strings, so each gets a
-    stable index. The optimizer only uses the id to group a card's sequence.
-    """
+    """The answer history as py-fsrs ReviewLogs, oldest first."""
     card_ids = {cid: i for i, cid in enumerate(dao.all_concept_ids())}
     logs: list[ReviewLog] = []
     for concept_id, grade, answered_at, elapsed_ms in dao.graded_reviews():
@@ -54,10 +43,7 @@ def review_logs() -> list[ReviewLog]:
 
 
 def fit(verbose: bool = False) -> dict:
-    """Fit personal FSRS weights when the log is big enough; persist and report.
-
-    Returns {"fitted": bool, "reviews": int, "gate": int, "parameters": [...] | None}.
-    """
+    """Fit personal FSRS weights if there are enough reviews, save them and report the result."""
     logs = review_logs()
     result = {
         "fitted": False,

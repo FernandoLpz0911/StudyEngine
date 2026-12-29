@@ -1,7 +1,4 @@
-"""service.settle_answer: the log-wide Settle path (issue #2, ADR-0002).
-
-Session-local framing (streak/combo/xp) moved to StudyLoop — see test_studyloop.
-"""
+"""service.settle_answer: everything that is saved with one answer."""
 import numpy as np
 
 import engine.subjects  # noqa: F401
@@ -11,12 +8,7 @@ from engine.engagement import RecordTracker
 
 
 def _served(subject: str = "diffeq", stage: str = "solo"):
-    """Log a shown item and return (item_id, item) ready to be answered.
-
-    Defaults to `solo` because that is the only stage that measures anything —
-    records, accuracy and time-based grading all ignore scaffolded items, so a
-    fixture left on the derived stage would be testing the ladder, not settle.
-    """
+    """Log a shown item and return (item_id, item) ready to be answered."""
     session = dao.create_session(subject)
     concept = dao.get_concepts(subject)[0]
     rng = np.random.default_rng(0)
@@ -60,8 +52,8 @@ class TestSettle:
 
 
 class TestStagedSettlement:
-    """A study trial is teaching, not evidence — it must not move the schedule
-    or the measured accuracy that readiness is built from (ADR-0013)."""
+    """A study trial is teaching, not evidence; it must not move the schedule
+    or the measured accuracy that readiness is built from."""
 
     @staticmethod
     def _served_at(stage: str, subject: str = "diffeq"):
@@ -108,7 +100,7 @@ class TestStagedSettlement:
         assert dao.get_concept_accuracy(item.concept_id) == 1.0
 
     def test_a_study_trial_miss_asks_no_reflection(self, db):
-        """The solution was already on screen — "which step lost you" has no
+        """The solution was already on screen: "which step lost you" has no
         meaning, and asking trains clicking through the prompt."""
         item_id, item = self._served_at("study")
         res = service.settle_answer(

@@ -1,22 +1,9 @@
-"""
-DKT inference: load the best checkpoint and predict P(correct) per concept.
-
-Main entry points
------------------
-predict(history)     Given a (concept_id, is_correct) sequence, returns a dict
-                     mapping each concept_id to its estimated P(correct).
-dkt_is_active()      Returns True only when both the interaction-count gate and
-                     the AUC gate are cleared (see engine/config.py).
-checkpoint_meta()    Reads epoch/val_auc/n_concepts from the saved checkpoint.
-"""
+"""Load the best checkpoint and predict P(correct) for each concept."""
 from __future__ import annotations
 
 from pathlib import Path
 
-# torch (and the DKT stack) is an optional extra. The core engine — generators,
-# FSRS scheduling, recall, analytics, the CLI and HTTP API — runs without it; when
-# torch is absent, knowledge-tracing simply stays inactive and FSRS drives
-# selection. Install requirements-dkt.txt to enable it.
+# torch is optional. Without it FSRS chooses what comes next.
 try:
     import torch
 
@@ -52,10 +39,9 @@ def predict(
     history: list[tuple[str, bool, float]],
     device_str: str = "auto",
 ) -> dict[str, float] | None:
-    """Given a timed (concept_id, is_correct, time_days) history, return
-    {concept_id: P(correct)} for all concepts.
+    """Predict {concept_id:
 
-    Returns None if torch is unavailable, no checkpoint exists, or history is empty.
+    P(correct)} for all concepts from a (concept_id, is_correct, time_days) history.
     """
     if not _TORCH_OK or not history:
         return None
@@ -84,19 +70,14 @@ def predict(
     with torch.no_grad():
         preds = model(x.to(device))   # (1, T, M)
 
-    last = preds[0, -1, :].cpu()     # (M,) — newest timestep holds current mastery
+    last = preds[0, -1, :].cpu()     # (M,); newest timestep holds current mastery
 
     idx_to_cid = {v: k for k, v in concept_index.items()}
     return {idx_to_cid[i]: float(last[i]) for i in range(M)}
 
 
 def dkt_is_active() -> bool:
-    """True when a usable checkpoint exists and clears the activation gates.
-
-    The AUC gate always applies. A synthetic-pretrained checkpoint bypasses the
-    real-interaction-count gate (it already encodes a plausible learning curve);
-    a data-fitted checkpoint must clear DKT_MIN_INTERACTIONS first.
-    """
+    """True when a checkpoint exists and is good enough to use."""
     from engine.config import DKT_MIN_AUC, DKT_MIN_INTERACTIONS
     from engine.db.dao import count_answered_interactions
 

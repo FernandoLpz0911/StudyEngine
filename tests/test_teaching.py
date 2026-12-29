@@ -1,8 +1,4 @@
-"""The teaching ladder: which stage a concept is owed, and what a stage measures.
-
-These are the rules that decide whether an item teaches or tests, so they are
-tested as pure functions over an attempt history rather than through the loop.
-"""
+"""The teaching stages: which one a concept gets, and which attempts count."""
 from __future__ import annotations
 
 import pytest
@@ -32,8 +28,7 @@ class TestRequiredAccuracy:
         assert teaching.required_accuracy(4) > teaching.required_accuracy(0)
 
     def test_the_ramp_saturates(self):
-        """Past the saturation point the bar stops climbing, so no concept is
-        held to an accuracy no honest measurement reaches."""
+        """The bar stops rising after a few dependents."""
         wide = teaching.required_accuracy(4)
         assert teaching.required_accuracy(40) == pytest.approx(wide)
         assert wide <= 0.99
@@ -87,8 +82,7 @@ class TestStageProgression:
         assert teaching.stage_for(5, 5.0, history, 0.8) == SOLO
 
     def test_a_raised_bar_can_demote_a_concept_another_would_keep(self):
-        """The same evidence, judged against a gateway's standard instead of a
-        leaf's — which is the whole point of the prerequisite weighting."""
+        """A gateway concept has a higher bar than a leaf."""
         history = attempts(*([(SOLO, True)] * 5 + [(SOLO, False)]))
         assert teaching.stage_for(6, 5.0, history, 0.80) == SOLO
         assert teaching.stage_for(6, 5.0, history, 0.92) == PAIRED
@@ -107,7 +101,7 @@ class TestStuck:
         assert not teaching.is_stuck(3, 5.0, history, 0.8)
 
     def test_many_reps_with_flat_stability_is_the_treadmill(self):
-        """The case this exists for: 18 reps that left stability at 0.0 — every
+        """The case this exists for: 18 reps that left stability at 0.0; every
         answer a coin flip, every interval crashed, nothing retained."""
         history = attempts((SOLO, True), (SOLO, False), (SOLO, True), (SOLO, False))
         assert teaching.is_stuck(18, 0.0, history, 0.8)
@@ -188,7 +182,7 @@ class TestStagedItems:
 
 
 class TestDontKnow:
-    """Declining to guess is a miss, but a more informative one (ADR-0014)."""
+    """Declining to guess is a miss, but a more informative one."""
 
     def test_a_dont_know_demotes_on_its_own(self):
         """One plain statement beats waiting three items to infer the same thing."""
@@ -201,8 +195,7 @@ class TestDontKnow:
         assert not teaching.is_stuck(3, 5.0, attempts((SOLO, False)), 0.8)
 
     def test_an_older_dont_know_does_not_pin_the_concept(self):
-        """Otherwise one honest admission would hold a concept in remediation for
-        as long as the window remembers it."""
+        """One "I don't know" only counts until the next correct answer."""
         history = [*attempts((SOLO, True)), Attempt(SOLO, False, True)]
         assert not teaching.is_stuck(3, 5.0, history, 0.8)
 

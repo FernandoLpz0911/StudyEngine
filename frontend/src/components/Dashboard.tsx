@@ -2,15 +2,6 @@ import { useEffect, useState } from "react";
 import { api } from "../api";
 import type { DailyQuest, Me, Progress, SlogRow, SubjectProgress } from "../types";
 
-const SUBJECT_ICON: Record<string, string> = {
-  examp: "🎲",
-  examfm: "💰",
-  diffeq: "📈",
-  databases: "🗄️",
-  proofs: "📐",
-  econ: "📊",
-};
-
 function Bar({ frac, started = true }: { frac: number; started?: boolean }) {
   const pct = Math.round(frac * 100);
   const color = !started
@@ -60,8 +51,7 @@ function groupByDomain(subjects: SubjectProgress[]): Record<string, SubjectProgr
   return grouped;
 }
 
-// Started subjects first, then by readiness — so momentum sits at the top and the
-// untouched ones don't dominate as a wall of empty bars.
+// Started subjects first, then by readiness.
 function ranked(subjects: SubjectProgress[]): SubjectProgress[] {
   return [...subjects].sort((a, b) => {
     const sa = a.seen > 0 ? 1 : 0;
@@ -70,13 +60,10 @@ function ranked(subjects: SubjectProgress[]): SubjectProgress[] {
   });
 }
 
-/** Concepts costing disproportionate time — an authoring diagnostic, not a nag.
- *
- *  A leech costs repeated *attempts*; a slog costs *time*, and until now nothing
- *  reported it: a concept answered correctly but always slowly is invisible to
- *  accuracy, to FSRS and to the projected score, all of which are indifferent to
- *  how long a right answer took. Shown here rather than mid-question, because
- *  telling someone they are slow while timing them changes the number. */
+/**
+ * Concepts that take much longer than usual. Not shown while answering, since being told you
+ * are slow would change your time.
+ */
 function Slogs({ subject }: { subject: string }) {
   const [rows, setRows] = useState<SlogRow[]>([]);
   useEffect(() => {
@@ -87,7 +74,7 @@ function Slogs({ subject }: { subject: string }) {
   if (!flagged.length) return null;
   return (
     <section className="card">
-      <h3>⏳ Slow concepts — {subject}</h3>
+      <h3>⏳ Slow concepts: {subject}</h3>
       <p className="muted small">
         Correct but costly. Slow to <em>understand</em> points at the explanation;
         slow to <em>solve</em> points at needing more reps.
@@ -97,7 +84,7 @@ function Slogs({ subject }: { subject: string }) {
           <li key={r.concept_id}>
             <span className="slog-name">{r.name}</span>
             {r.slow_to_understand && (
-              <span className="chip warn">📘 {r.understand_s}s to understand</span>
+              <span className="chip warn">{r.understand_s}s to understand</span>
             )}
             {r.slow_to_solve && (
               <span className="chip warn">✍️ {r.solve_s}s to solve</span>
@@ -136,12 +123,12 @@ export default function Dashboard({ onStudy }: { onStudy: (scope: string) => voi
               ? `${due} review${due > 1 ? "s" : ""} due now`
               : goalLeft > 0
                 ? `${goalLeft} to hit today's goal`
-                : "All caught up — keep the streak alive"}
+                : "All caught up; keep the streak alive"}
           </div>
           {me && (
             <div className="muted small">
-              🔥 {me.streak_days}-day streak · ⭐ Lvl {me.level}
-              {me.freezes > 0 && ` · 🧊 ${me.freezes}`}
+              {me.streak_days}-day streak · Lvl {me.level}
+              {me.freezes > 0 && ` · ${me.freezes} freezes`}
             </div>
           )}
         </div>
@@ -157,7 +144,7 @@ export default function Dashboard({ onStudy }: { onStudy: (scope: string) => voi
             <div className="quest" key={q.id}>
               <div className="srow-head">
                 <span className={q.done ? "quest-done" : ""}>
-                  {q.name} <span className="muted small">— {q.desc}</span>
+                  {q.name} <span className="muted small">{q.desc}</span>
                 </span>
                 <span className="muted small">
                   {q.done ? `✓ +${q.bonus_xp} XP` : `${q.progress}/${q.target}`}
@@ -174,7 +161,7 @@ export default function Dashboard({ onStudy }: { onStudy: (scope: string) => voi
           <h3>Activity</h3>
           <Heatmap days={me.heatmap} />
           <div className="muted small">
-            fastest {me.bests.fastest_ms ? `${(me.bests.fastest_ms / 1000).toFixed(1)}s` : "—"}{" "}
+            fastest {me.bests.fastest_ms ? `${(me.bests.fastest_ms / 1000).toFixed(1)}s` : "none"}{" "}
             · best day {me.bests.best_day} · longest run {me.bests.longest_run}
           </div>
           <div className="badges">
@@ -182,7 +169,7 @@ export default function Dashboard({ onStudy }: { onStudy: (scope: string) => voi
               <span
                 key={a.id}
                 className={a.earned ? "badge earned" : "badge"}
-                title={a.earned ? a.desc : `${a.desc} — ${a.progress_text}`}
+                title={a.earned ? a.desc : `${a.desc}; ${a.progress_text}`}
               >
                 {a.name}
                 {!a.earned && (
@@ -195,7 +182,7 @@ export default function Dashboard({ onStudy }: { onStudy: (scope: string) => voi
           </div>
           {me.leeches.length > 0 && (
             <div className="leeches">
-              <strong>⚠️ Leeches</strong> (repeatedly missed — add a mnemonic):
+              <strong>Leeches</strong> (repeatedly missed: add a mnemonic):
               {me.leeches.slice(0, 5).map((l) => (
                 <div key={l.id} className="muted small">
                   {l.lapses}× {l.name} ({l.subject})
@@ -214,14 +201,14 @@ export default function Dashboard({ onStudy }: { onStudy: (scope: string) => voi
         <Bar frac={p.combined_readiness} />
         <div className="muted small">
           {p.dkt.active
-            ? "DKT active — the global model is driving selection."
-            : `DKT warming up — ${p.dkt.answered}/${p.dkt.gate} interactions until it activates.`}
+            ? "DKT active: the global model is driving selection."
+            : `DKT warming up; ${p.dkt.answered}/${p.dkt.gate} interactions until it activates.`}
         </div>
         {p.fsrs_fit && (
           <div className="muted small">
             {p.fsrs_fit.fitted
-              ? "🧠 FSRS personally fitted — intervals match how you forget."
-              : `🧠 Personal FSRS fit at ${Math.min(p.fsrs_fit.reviews, p.fsrs_fit.gate)}/${p.fsrs_fit.gate} reviews (then run engine.cli.fsrs_fit).`}
+              ? "FSRS personally fitted: intervals match how you forget."
+              : `Personal FSRS fit at ${Math.min(p.fsrs_fit.reviews, p.fsrs_fit.gate)}/${p.fsrs_fit.gate} reviews (then run engine.cli.fsrs_fit).`}
           </div>
         )}
       </section>
@@ -235,7 +222,7 @@ export default function Dashboard({ onStudy }: { onStudy: (scope: string) => voi
               <button className="srow srow-btn" key={s.subject} onClick={() => onStudy(s.subject)}>
                 <div className="srow-head">
                   <span>
-                    {SUBJECT_ICON[s.subject] ?? "📚"} {s.subject}
+                    {s.subject}
                   </span>
                   <span className={started ? "" : "muted"}>
                     {started ? `${Math.round(s.readiness * 100)}%` : "Start →"}
@@ -248,7 +235,7 @@ export default function Dashboard({ onStudy }: { onStudy: (scope: string) => voi
                     : `${s.n_concepts} concepts · not started yet`}
                   {s.days_left !== null && (
                     <span className={s.days_left <= 14 ? "exam-soon" : ""}>
-                      {" · 📅 "}
+                      {" · "}
                       {s.days_left < 0
                         ? "exam passed"
                         : s.days_left === 0

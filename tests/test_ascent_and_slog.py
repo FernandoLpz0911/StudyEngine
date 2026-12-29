@@ -1,11 +1,4 @@
-"""Ascent (the number guided work moves) and Slog (the time diagnostic).
-
-Ascent exists because one number cannot honestly say both "you have worked
-through this" and "you would pass on Sunday". These tests pin the property that
-makes the split safe rather than self-serving: ascent and readiness converge at
-the top of the ladder, so the gap between them is exactly how much of the
-learner's standing is still propped up.
-"""
+"""Ascent (progress through the teaching stages) and the slog report (slow concepts)."""
 from __future__ import annotations
 
 import pytest
@@ -56,8 +49,7 @@ class TestConceptAscent:
         assert concept_ascent(STUDY, None, 0.8) < concept_ascent(SOLO, 0.2, 0.8)
 
     def test_it_converges_on_readiness_at_the_top(self):
-        """The property that keeps the second number honest: on the top rung the
-        remaining climb *is* unaided accuracy against the bar."""
+        """At `solo`, ascent is unaided accuracy against the bar."""
         top = concept_ascent(SOLO, 0.4, 0.8)
         expected = (2 + 0.4 / 0.8) / len(ascent_mod.RUNGS)
         assert top == pytest.approx(expected)
@@ -75,7 +67,7 @@ class TestSubjectAscent:
         assert len(result.concepts) == len(dao.get_concepts("examp"))
 
     def test_guided_work_raises_it_while_readiness_holds(self, db):
-        """The whole point of the split, end to end."""
+        """Guided work raises ascent but not the projected score."""
         import numpy as np
 
         from engine.analytics.projection import projected_score
@@ -131,7 +123,7 @@ class TestSlog:
         assert row.understand_s == 600
 
     def test_it_feeds_nothing(self, db):
-        """Diagnostic only — a slog must not touch the schedule or readiness."""
+        """Diagnostic only: a slog must not touch the schedule or readiness."""
         from engine.analytics.projection import projected_score
 
         concept = dao.get_concepts("examp")[0]

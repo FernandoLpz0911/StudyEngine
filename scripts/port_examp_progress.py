@@ -1,14 +1,7 @@
-"""Port Exam P progress from the LearningModel ancestor into this engine's `examp`.
+"""Copy Exam P progress from the older LearningModel database:
 
-LearningModel is the single-subject Exam P predecessor; its concept ids match the
-`examp` ids here one-to-one, so its FSRS card states and interaction history can be
-copied directly. Run once:
-
-    python -m scripts.port_examp_progress
-
-Idempotent-ish: it backs up the target DB first and skips concept ids that don't
-exist locally. Re-running re-applies card_state (INSERT OR REPLACE) and appends a
-fresh ported session of interactions, so run it only once unless you wipe examp.
+python -m scripts.port_examp_progress. Backs up the database first. Run it once, because running
+it again adds the same answers twice.
 """
 from __future__ import annotations
 

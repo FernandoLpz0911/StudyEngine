@@ -1,22 +1,7 @@
-"""Shared plumbing for worked derivations that show their working.
+"""Table of derivations for worked solutions, keyed by (kind, ask).
 
-`engine/subjects/examp/moments.py` proved the shape: a table keyed by
-(kind, ask), each entry returning the steps that get from a definition to the
-number, with the graded key handed in so the closing line states it verbatim.
-This is that mechanism with the Exam P content lifted out, so every subject can
-use it without copying the machinery.
-
-Two failures it exists to prevent, both of which shipped:
-
-  no derivation    the formula is asserted and substituted. Correct, short, and
-                   it teaches nothing — the reader cannot tell where it came from.
-  no substitution  the formula is stated and the answer appears, with the
-                   arithmetic in between missing entirely. Worse: the reader
-                   cannot even check their own numbers against it.
-
-A registry entry that raises falls back to whatever the legacy `solve.py` would
-have produced, so a content bug degrades to the old solution rather than taking
-down the question.
+Each entry returns the steps from a definition to the number, including the arithmetic. If one
+raises an error, the solution from `solve.py` is used instead.
 """
 from __future__ import annotations
 
@@ -27,12 +12,9 @@ Builder = Callable[[dict, float], Steps]
 
 
 class DerivationTable:
-    """(kind, ask) -> builder. One table for every subject.
+    """(kind, ask) -> builder, for every subject.
 
-    Keyed by generator kind, which `generation.base.register` already guarantees
-    is globally unique (ADR-0011) — so one table needs no subject prefix, and
-    `generate` can attach a derivation without knowing which subject it came
-    from. That is what keeps this out of forty generator functions.
+    Kinds are unique, so no subject prefix is needed.
     """
 
     def __init__(self, subject: str = "all") -> None:
@@ -40,12 +22,7 @@ class DerivationTable:
         self._builders: dict[tuple[str, str], Builder] = {}
 
     def register(self, kind: str, *asks: str) -> Callable[[Builder], Builder]:
-        """Attach one builder to one or more asks of the same generator kind.
-
-        Several asks usually share a derivation and differ only in the final
-        line — the Laplace transforms all start from the same integral — so a
-        builder may serve a family rather than a single question.
-        """
+        """Register one builder for one or more asks of the same generator kind."""
         def decorator(fn: Builder) -> Builder:
             for ask in asks:
                 key = (kind, ask)
@@ -73,9 +50,8 @@ class DerivationTable:
             return []
 
 
-#: The one table every subject registers into. Exam P's moment derivations
-#: predate it and attach inline in their generators instead; both routes end up
-#: on `Problem.explain`, which `service.build_item` prefers over the registry.
+#: The table every subject registers into. Exam P's moment derivations are attached in their
+#: generators instead.
 DERIVATIONS = DerivationTable()
 
 

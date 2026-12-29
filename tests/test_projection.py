@@ -1,10 +1,4 @@
-"""Readiness as a projected exam score (ADR-0012).
-
-The metric this replaces — a count of concepts over a mastery threshold — read
-6/34 for a plan implying ~88% per-concept accuracy, and optimising it recommended
-dropping ten concepts, which a projected score shows *costs* about a mark. These
-tests pin the model that makes those two facts visible.
-"""
+"""Readiness as a projected exam score."""
 from datetime import timedelta
 
 import pytest
@@ -57,7 +51,7 @@ class TestProjectedScore:
 
     def test_unseen_concepts_still_contribute(self, db):
         """The exam asks about them whether or not they were studied, so dropping
-        a concept costs the gap between studied and guessed — not its whole
+        a concept costs the gap between studied and guessed, not its whole
         weight. This is what reversed the trim decision."""
         p = projected_score(SUBJECT)
         assert p.score > 0
@@ -116,7 +110,7 @@ class TestDrillsTargetMarks:
 
     def test_rotation_still_beats_value(self, db):
         """Everything gets one drill before anything gets two, so a long top-up
-        spaces rather than masses — value only breaks ties within a round."""
+        spaces rather than masses: value only breaks ties within a round."""
         concepts = dao.get_concepts(SUBJECT)[:3]
         for c in concepts:
             self._seen(c.id, correct=False)

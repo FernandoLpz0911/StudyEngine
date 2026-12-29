@@ -1,10 +1,4 @@
-"""Exam FM (Financial Mathematics) generators — closed-form drills.
-
-Every Exam FM outcome that is a single number (accumulated/present values, annuity
-and loan figures, bond prices and book values, durations, yields) is an exact
-function of its inputs, so each answer and its worked solution share one
-computation. Yields/IRR with no closed form use a deterministic bisection.
-"""
+"""Exam FM (Financial Mathematics) problems."""
 from __future__ import annotations
 
 from math import exp, log
@@ -379,7 +373,7 @@ def gen_fm_loan(ask: str, params: dict, seed: int) -> Problem:
         )
         extra = {"loan": loan, "i": i, "n": n, "k": k}
     elif family == "balloon":
-        r = round(pmt + float(rng.uniform(5, 50)), 2)   # over-payment → drop final
+        r = round(pmt + float(rng.uniform(5, 50)), 2)   # over-payment -> drop final
         bal = loan * (1 + i) ** (n - 1) - r * _afv(i, n - 1)
         answer = bal * (1 + i)
         wrongs = [r, bal, r * (1 + i)]
@@ -600,7 +594,7 @@ def gen_fm_duration(ask: str, params: dict, seed: int) -> Problem:
         label = None
         statement = (
             f"A cash flow stream pays ${cfs[0]}, ${cfs[1]}, ${cfs[2]}, ${cfs[3]} at "
-            f"the ends of years 1–4, valued at yield {i}. Estimate the change in "
+            f"the ends of years 1-4, valued at yield {i}. Estimate the change in "
             f"present value if the yield rises by {di} "
             f"(ΔP ≈ −P·ModDur·Δi). Round to 2 decimals."
         )
@@ -615,7 +609,7 @@ def gen_fm_duration(ask: str, params: dict, seed: int) -> Problem:
 
     statement = (
         f"A cash flow stream pays ${cfs[0]}, ${cfs[1]}, ${cfs[2]}, ${cfs[3]} at the "
-        f"ends of years 1–4, valued at annual effective yield {i}. Find the "
+        f"ends of years 1-4, valued at annual effective yield {i}. Find the "
         f"{label}. Round to 4 decimals."
     )
     extra = {"i": i, "cfs": cfs}

@@ -1,9 +1,4 @@
-"""Synthetic interaction data for DKT cold-start pretraining.
-
-Simulates a learner who starts weak and improves over time, across every concept
-in the database. Used only by pretraining (into a throwaway DB) — never the real
-study log.
-"""
+"""Synthetic answer data for pretraining."""
 from __future__ import annotations
 
 import random

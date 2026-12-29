@@ -1,13 +1,7 @@
-"""Pretrain the global DKT on synthetic data so it works from day one.
+"""Pretrain the model on synthetic data:
 
-A single learner cannot produce the hundreds of interactions DKT needs before it
-beats FSRS — exactly the early window that matters. Pretraining fits the model to
-a plausible synthetic learning curve in a throwaway database, then writes the
-weights to the live checkpoint flagged ``pretrained``; the activation gate lets a
-pretrained checkpoint bypass the interaction-count requirement. Real training
-later overwrites it with a data-fitted model.
-
-    python -m engine.cli.train --pretrain
+python -m engine.cli.train --pretrain. Gives it a starting point before there are enough real
+answers.
 """
 from __future__ import annotations
 

@@ -6,15 +6,14 @@ import type { Setting, SubjectProgress, UserCard } from "../types";
 const EMPTY_CARD = { question: "", answer: "", d1: "", d2: "", d3: "" };
 
 const LABEL: Record<string, string> = {
-  daily_goal: "🎯 Daily goal",
-  new_per_day: "🌱 New concepts per day",
-  accuracy_floor: "🎯 Accuracy floor for new concepts",
+  daily_goal: "Daily goal",
+  new_per_day: "New concepts per day",
+  accuracy_floor: "Accuracy floor for new concepts",
 };
 
-/** Server-side study settings (persisted in SQLite, shared by web + CLI).
- *
- * Client-only toggles (sound, auto-advance) live next to the study loop; this
- * panel owns the values that shape scheduling itself.
+/**
+ * Study settings saved on the server. Sound and auto-advance are saved in the browser
+ * instead.
  */
 export default function Settings() {
   const [settings, setSettings] = useState<Setting[]>([]);
@@ -126,7 +125,7 @@ export default function Settings() {
           {saved === s.key && <span className="verdict ok">✓</span>}
         </div>
       ))}
-      <h3>🎨 Theme</h3>
+      <h3>Theme</h3>
       <p className="muted small">Level up to unlock more. You're level {level}.</p>
       <div className="theme-grid">
         {THEMES.map((t) => {
@@ -142,14 +141,14 @@ export default function Settings() {
               <span className="dot" style={{ background: t.swatch }} />
               {t.name}
               <span className="muted small">
-                {locked ? `🔒 Lvl ${t.unlockLevel}` : theme === t.id ? "active" : ""}
+                {locked ? `Lvl ${t.unlockLevel}` : theme === t.id ? "active" : ""}
               </span>
             </button>
           );
         })}
       </div>
 
-      <h3>📅 Exam dates</h3>
+      <h3>Exam dates</h3>
       <p className="muted small">
         Set a date to see the countdown and the new-concepts-per-day pace on the
         dashboard. Clear the field to remove it.
@@ -165,9 +164,9 @@ export default function Settings() {
           {saved === `exam.${s.subject}` && <span className="verdict ok">✓</span>}
         </div>
       ))}
-      <h3>📝 My cards</h3>
+      <h3>My cards</h3>
       <p className="muted small">
-        Write your own recall cards — they join the same scheduler as everything
+        Write your own recall cards: they join the same scheduler as everything
         else and show up under "My cards" in their subject.
       </p>
       <div className="card-form">
@@ -226,9 +225,9 @@ export default function Settings() {
 
       {suspendedList.length > 0 && (
         <>
-          <h3>✋ Suspended concepts</h3>
+          <h3>Suspended concepts</h3>
           <p className="muted small">
-            Marked "I know this" — out of rotation until you resume them.
+            Marked "I know this": out of rotation until you resume them.
           </p>
           {suspendedList.map((s) => (
             <div className="setting-row" key={s.id}>

@@ -1,8 +1,4 @@
-"""ECON 111 generators — objective decision problems (opportunity cost, margin, EV).
-
-Freakonomics is mostly qualitative, but its core decision rules are quantitative
-and auto-gradeable: opportunity cost, marginal benefit vs cost, expected value.
-"""
+"""ECON 111 decision problems: opportunity cost, margins and expected value."""
 from __future__ import annotations
 
 import numpy as np

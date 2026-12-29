@@ -1,15 +1,4 @@
-"""Where each financial-mathematics formula comes from.
-
-These were the worst offenders in the whole engine: most stated a symbol and then
-printed the answer, with the arithmetic missing entirely —
-
-    PV = PMT·a_n = PMT·(1−vⁿ)/i
-    = 4361.2051.
-
-A reader cannot even check their own working against that. Every entry here shows
-the substitution, and where the formula is more than notation it shows where the
-formula came from — nearly all of them collapse out of one geometric series.
-"""
+"""Derivations for the financial mathematics formulas."""
 from __future__ import annotations
 
 import math
@@ -30,7 +19,7 @@ def _geometric_note(i: float, n: int) -> list[str]:
     return [
         f"Each payment is discounted by v = 1/(1+i) = {num(_v(i), 6)} per year, so "
         f"the present values form a geometric series v + v² + … + v^{n}.",
-        f"Summing it gives (1 − v^{n})/i — that ratio is what a_n abbreviates.",
+        f"Summing it gives (1 − v^{n})/i: that ratio is what a_n abbreviates.",
     ]
 
 
@@ -41,7 +30,7 @@ def _geometric_note(i: float, n: int) -> list[str]:
 def _fv(p: dict, ans: float) -> list[str]:
     pv, i, n = p["pv"], p["i"], p["n"]
     return [
-        f"Each year multiplies the balance by (1 + {num(i)}) — interest earns "
+        f"Each year multiplies the balance by (1 + {num(i)}); interest earns "
         f"interest, which is what makes it compound rather than simple.",
         f"After {n} years the factor is applied {n} times.",
         f"FV = {num(pv)}·(1 + {num(i)})^{n} = {num(pv)}·{num((1 + i) ** n, 6)}",
@@ -64,11 +53,11 @@ def _pv(p: dict, ans: float) -> list[str]:
 def _simple(p: dict, ans: float) -> list[str]:
     pr, i, n = p["p"], p["i"], p["n"]
     return [
-        "Simple interest is paid on the original principal only — it never earns "
+        "Simple interest is paid on the original principal only; it never earns "
         "interest itself, so the growth is linear.",
         f"A = P(1 + i·n) = {num(pr)}·(1 + {num(i)}·{n})",
         f"= {num(pr)}·{num(1 + i * n, 6)} = {num(ans)}",
-        f"Compounding the same rate would give {num(pr * (1 + i) ** n)} — the gap "
+        f"Compounding the same rate would give {num(pr * (1 + i) ** n)}; the gap "
         f"is the interest-on-interest.",
     ]
 
@@ -104,7 +93,7 @@ def _eff_disc(p: dict, ans: float) -> list[str]:
         "d is interest quoted *in advance*: the same money, charged at the start "
         "of the period rather than the end.",
         f"d = i/(1 + i) = {num(i)}/(1 + {num(i)}) = {num(ans)}",
-        "So d is always slightly less than i — being paid earlier is worth more.",
+        "So d is always slightly less than i; being paid earlier is worth more.",
     ]
 
 
@@ -124,7 +113,7 @@ def _nom_disc(p: dict, ans: float) -> list[str]:
 def _force(p: dict, ans: float) -> list[str]:
     i = p["i"]
     return [
-        "The force of interest is the rate compounded continuously — the limit as "
+        "The force of interest is the rate compounded continuously; the limit as "
         "the compounding periods become instants.",
         f"e^δ = 1 + i, so δ = ln(1 + i) = ln({num(1 + i, 6)})",
         f"= {num(ans)}",
@@ -202,7 +191,7 @@ def _perpetuity(p: dict, ans: float) -> list[str]:
     return [
         "A perpetuity never ends, so v^n → 0 and a_n = (1 − vⁿ)/i collapses to 1/i.",
         f"PV = PMT/i = {num(pmt)}/{num(i)} = {num(ans)}",
-        "Finite despite infinite payments — the far-off ones discount to nothing.",
+        "Finite despite infinite payments: the far-off ones discount to nothing.",
     ]
 
 
@@ -248,7 +237,7 @@ def _loan_payment(p: dict, ans: float) -> list[str]:
     a_n = (1 - _v(i) ** n) / i
     return [
         "A loan is priced so the payments' present value equals the amount "
-        "borrowed — that equation is the whole of loan mathematics.",
+        "borrowed: that equation is the whole of loan mathematics.",
         f"  {num(loan)} = R · a_{n}",
         f"a_{n} = (1 − {num(_v(i), 6)}^{n})/{num(i)} = {num(a_n, 6)}",
         f"R = {num(loan)}/{num(a_n, 6)} = {num(ans)}",
@@ -313,12 +302,12 @@ def _decreasing(p: dict, ans: float) -> list[str]:
     i, n = p["i"], p["n"]
     a_n = (1 - _v(i) ** n) / i
     return [
-        "Payments fall n, n−1, …, 1 — the mirror image of the increasing case.",
+        "Payments fall n, n−1, …, 1: the mirror image of the increasing case.",
         f"  (Da)_{n} = (n − a_{n})/i",
         f"a_{n} = {num(a_n, 6)}, so (n − a_n) = {n} − {num(a_n, 6)} = "
         f"{num(n - a_n, 6)}",
         f"= {num(ans)}",
-        "Note (Ia)_n + (Da)_n = (n+1)·a_n — the two stacks add to a level one.",
+        "Note (Ia)_n + (Da)_n = (n+1)·a_n: the two stacks add to a level one.",
     ]
 
 
@@ -340,10 +329,10 @@ def _geometric(p: dict, ans: float) -> list[str]:
 def _solve_term(p: dict, ans: float) -> list[str]:
     loan, i, pmt = p["loan"], p["i"], p["pmt"]
     return [
-        f"Solve {num(loan)} = {num(pmt)}·a_n for n — the unknown is in an exponent, "
+        f"Solve {num(loan)} = {num(pmt)}·a_n for n: the unknown is in an exponent, "
         f"so take logs.",
         f"a_n = {num(loan)}/{num(pmt)} = {num(loan / pmt, 6)}",
-        f"(1 − vⁿ)/i = {num(loan / pmt, 6)}  ⟹  vⁿ = 1 − {num(i)}·"
+        f"(1 − vⁿ)/i = {num(loan / pmt, 6)}  =>  vⁿ = 1 − {num(i)}·"
         f"{num(loan / pmt, 6)} = {num(1 - i * loan / pmt, 6)}",
         f"n = ln({num(1 - i * loan / pmt, 6)}) / ln({num(_v(i), 6)}) = {num(ans)}",
     ]
@@ -381,7 +370,7 @@ def _bal_retro(p: dict, ans: float) -> list[str]:
         f"Payments accumulated: {num(r, 4)}·s_{k} = "
         f"{num(r * ((1 + i) ** k - 1) / i, 4)}",
         f"B = {num(ans)}",
-        "It must agree with the prospective answer — same loan, two viewpoints.",
+        "It must agree with the prospective answer; same loan, two viewpoints.",
     ]
 
 
@@ -413,7 +402,7 @@ def _principal_portion(p: dict, ans: float) -> list[str]:
         f"Payment R = {num(r, 4)}",
         f"Interest this period = {num(i * r * (1 - _v(i) ** left) / i, 4)}",
         f"Principal = R − interest = {num(ans)}",
-        f"Equivalently R·v^{left} — the principal portions grow by (1+i) each "
+        f"Equivalently R·v^{left}: the principal portions grow by (1+i) each "
         f"period.",
     ]
 
@@ -455,7 +444,7 @@ def _bond_price(p: dict, ans: float) -> list[str]:
     cpn = face * r
     a_n = (1 - _v(i) ** n) / i
     return [
-        "A bond is an annuity of coupons plus a single redemption — price both "
+        "A bond is an annuity of coupons plus a single redemption; price both "
         "and add.",
         f"Coupon = {num(face)} × {num(r)} = {num(cpn, 4)} per period.",
         f"Coupons: {num(cpn, 4)} × a_{n} = {num(cpn, 4)} × {num(a_n, 6)} = "
@@ -509,7 +498,7 @@ def _bond_reinvest(p: dict, ans: float) -> list[str]:
     face, r, j, n = p["face"], p["r"], p["j"], p["n"]
     cpn = face * r
     return [
-        f"Coupons on the {num(face)} face do not sit idle — they are reinvested "
+        f"Coupons on the {num(face)} face do not sit idle; they are reinvested "
         f"at whatever rate is actually available, which need not equal the "
         f"bond's yield.",
         f"Coupon = {num(cpn, 4)}, reinvested at {num(j)}.",
@@ -605,7 +594,7 @@ def _forward(p: dict, ans: float) -> list[str]:
 def _pv_spot(p: dict, ans: float) -> list[str]:
     spots = p["spots"]
     return [
-        "Each cash flow is discounted at *its own* maturity's spot rate — a single "
+        "Each cash flow is discounted at *its own* maturity's spot rate; a single "
         "yield is only an average of these.",
         "  PV = Σ CF_t/(1 + s_t)^t",
         f"with spot rates {', '.join(num(s) for s in spots)}",

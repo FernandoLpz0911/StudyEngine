@@ -96,8 +96,7 @@
   }
 }
 
-/* Study gate — the full-screen block. Fills the viewport exactly: the window
-   behind it has no decorations and cannot be scrolled away from. */
+/* Study gate */
 .gate {
   display: flex;
   flex-direction: column;

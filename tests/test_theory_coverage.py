@@ -8,21 +8,14 @@ import pytest
 SEEDS = sorted(Path("data/subjects").glob("*/concept_graph.seed.json"))
 MIN_CHARS = 120
 
-# theory_md renders through react-markdown + remark-math (frontend/src/components/
-# Markdown.tsx), not the backend's Tex component, and remark-math's `$` delimiter
-# scanner has an asymmetric escaping bug: a backslash-escaped `\$` correctly fails
-# to *open* a math span, but does NOT stop an already-open span from *closing* on
-# it — so `\$` nested inside real math (e.g. currency inside `$\mu = \$500$`)
-# truncates or corrupts the formula and can cascade into a KaTeX parse error for
-# the rest of the page. Use the `&#36;` HTML entity for a literal dollar sign
-# instead. Separately, a `$$...$$` block whose fence isn't alone on its own line
-# isn't recognized as block math at all and falls into the same trap.
+# theory_md is rendered with remark-math, where an escaped `\$` can still close a math span that
+# is already open. A dollar amount after a formula would then garble the text.
 _DISPLAY_MATH = re.compile(r"\$\$(.*?)\$\$", re.DOTALL)
 
 
 def _escaped_dollar_breaks_math(theory: str) -> list[str]:
     """Paragraphs where remark-math's asymmetric \\$ escaping bug (see module
-    docstring above) leaves a math span open at paragraph end — the tell that an
+    docstring above) leaves a math span open at paragraph end; the tell that an
     escaped dollar sign got consumed as a closer instead of staying literal."""
     broken = []
     for para in re.split(r"\n\s*\n", theory):
@@ -64,7 +57,7 @@ def test_theory_math_is_remark_safe(subject, concept):
     theory = concept.get("theory_md") or ""
     for m in _DISPLAY_MATH.finditer(theory):
         assert "\n" not in m.group(1), (
-            f"{subject}/{concept['id']}: multi-line $$...$$ block — remark-math only "
+            f"{subject}/{concept['id']}: multi-line $$...$$ block; remark-math only "
             "recognizes a $$ fence alone on its own line; join the block to one line."
         )
     broken = _escaped_dollar_breaks_math(theory)

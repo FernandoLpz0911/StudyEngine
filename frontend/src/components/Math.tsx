@@ -1,12 +1,10 @@
 import katex from "katex";
 import "katex/dist/katex.min.css";
 
-/** Render text whose math fragments are delimited by `$...$` (KaTeX).
- *
- * The backend wraps generator math in `$...$` and escapes literal currency as
- * `\$`. We split on unescaped `$`: odd segments are math, even segments are plain
- * text (with `\$` unescaped back to `$`). Invalid LaTeX renders as-is rather than
- * throwing. */
+/**
+ * Renders text with math between `$` signs. The backend writes a dollar amount as `\$`.
+ * Invalid LaTeX is shown as plain text.
+ */
 export default function Math({ children }: { children?: string | null }) {
   const text = children ?? "";
   const parts = text.split(/(?<!\\)\$/);

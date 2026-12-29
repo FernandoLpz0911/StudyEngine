@@ -7,7 +7,7 @@
       "category": "logic",
       "exam_weight": 3,
       "prerequisites": [],
-      "theory_md": "## Conditional statements\n\n$P \\Rightarrow Q$ (\"if $P$ then $Q$\") is false only when $P$ is true and $Q$ is false.\n\n- **Converse:** $Q \\Rightarrow P$ — *not* equivalent.\n- **Inverse:** $\\lnot P \\Rightarrow \\lnot Q$ — *not* equivalent.\n- **Contrapositive:** $\\lnot Q \\Rightarrow \\lnot P$ — **logically equivalent** to the original.\n\n**Pitfall:** assuming the converse holds. \"If it rains, the ground is wet\" does\nnot give \"if the ground is wet, it rained.\"\n",
+      "theory_md": "## Conditional statements\n\n$P \\Rightarrow Q$ (\"if $P$ then $Q$\") is false only when $P$ is true and $Q$ is false.\n\n- **Converse:** $Q \\Rightarrow P$, *not* equivalent.\n- **Inverse:** $\\lnot P \\Rightarrow \\lnot Q$, *not* equivalent.\n- **Contrapositive:** $\\lnot Q \\Rightarrow \\lnot P$; **logically equivalent** to the original.\n\n**Pitfall:** assuming the converse holds. \"If it rains, the ground is wet\" does\nnot give \"if the ground is wet, it rained.\"\n",
       "card": {
         "question": "Which statement is logically equivalent to P ⇒ Q?",
         "answer": "¬Q ⇒ ¬P (the contrapositive)",
@@ -159,7 +159,7 @@
       "prerequisites": [
         "proofs.direct"
       ],
-      "theory_md": "## Assume the opposite\n\nTo prove $S$, assume $\\lnot S$ and derive an impossibility; conclude $S$.\n\n**Example.** $\\sqrt 2$ irrational: assume $\\sqrt 2 = a/b$ in lowest terms, square to\n$a^2 = 2b^2$, so $a$ is even, then $b$ is even — contradicting \"lowest terms.\"\n",
+      "theory_md": "## Assume the opposite\n\nTo prove $S$, assume $\\lnot S$ and derive an impossibility; conclude $S$.\n\n**Example.** $\\sqrt 2$ irrational: assume $\\sqrt 2 = a/b$ in lowest terms, square to\n$a^2 = 2b^2$, so $a$ is even, then $b$ is even; contradicting \"lowest terms.\"\n",
       "card": {
         "question": "A proof by contradiction that √2 is irrational begins by assuming:",
         "answer": "√2 = a/b in lowest terms",
@@ -178,7 +178,7 @@
       "prerequisites": [
         "proofs.direct"
       ],
-      "theory_md": "## Induction\n\nTo prove $P(n)$ for all $n \\ge n_0$:\n\n1. **Base case:** show $P(n_0)$.\n2. **Inductive step:** assume $P(n)$ (the *hypothesis*) and prove $P(n+1)$.\n\n**Strong induction** assumes $P(n_0), \\dots, P(n)$ to prove $P(n+1)$ — handy when\n$n+1$ depends on smaller cases (e.g. prime factorization).\n",
+      "theory_md": "## Induction\n\nTo prove $P(n)$ for all $n \\ge n_0$:\n\n1. **Base case:** show $P(n_0)$.\n2. **Inductive step:** assume $P(n)$ (the *hypothesis*) and prove $P(n+1)$.\n\n**Strong induction** assumes $P(n_0), \\dots, P(n)$ to prove $P(n+1)$; handy when\n$n+1$ depends on smaller cases (e.g. prime factorization).\n",
       "card": {
         "question": "The inductive step of a proof by induction establishes:",
         "answer": "If the statement holds for n, then it holds for n + 1",
@@ -197,7 +197,7 @@
       "prerequisites": [
         "proofs.quantifiers"
       ],
-      "theory_md": "## Disproving a universal\n\nTo disprove $\\forall x\\, P(x)$ it suffices to exhibit **one** $x$ with $\\lnot P(x)$\n— a *counterexample*. One counterexample is a complete disproof; no number of\nexamples proves a $\\forall$ statement.\n\n**Example.** \"All primes are odd\" is false: $2$ is an even prime.\n",
+      "theory_md": "## Disproving a universal\n\nTo disprove $\\forall x\\, P(x)$ it suffices to exhibit **one** $x$ with $\\lnot P(x)$,\na *counterexample*. One counterexample is a complete disproof; no number of\nexamples proves a $\\forall$ statement.\n\n**Example.** \"All primes are odd\" is false: $2$ is an even prime.\n",
       "card": {
         "question": "To disprove the statement 'for all n, P(n)', it suffices to:",
         "answer": "Give one counterexample: an n with ¬P(n)",
@@ -315,7 +315,7 @@
       "prerequisites": [
         "proofs.number_theory"
       ],
-      "theory_md": "## Congruence mod m\n\n$a \\equiv b \\pmod m$ means $m \\mid (a-b)$ — $a$ and $b$ leave the same remainder\nmod $m$. Congruence respects $+$ and $\\times$:\n$$a\\equiv a',\\ b\\equiv b' \\Rightarrow a+b\\equiv a'+b',\\ ab\\equiv a'b' \\pmod m.$$\nThis is why arithmetic on remainder classes is **well-defined**.\n",
+      "theory_md": "## Congruence mod m\n\n$a \\equiv b \\pmod m$ means $m \\mid (a-b)$; $a$ and $b$ leave the same remainder\nmod $m$. Congruence respects $+$ and $\\times$:\n$$a\\equiv a',\\ b\\equiv b' \\Rightarrow a+b\\equiv a'+b',\\ ab\\equiv a'b' \\pmod m.$$\nThis is why arithmetic on remainder classes is **well-defined**.\n",
       "card": {
         "question": "a ≡ b (mod m) means:",
         "answer": "m divides (a − b)",
@@ -411,7 +411,7 @@
       "prerequisites": [
         "proofs.sets"
       ],
-      "theory_md": "## P(A): all subsets\n\n$\\mathcal P(A)$ is the set of **all** subsets of $A$, including $\\varnothing$ and\n$A$. If $|A| = n$ then $|\\mathcal P(A)| = 2^n$ (each element is in or out).\n\n**Example.** $\\mathcal P(\\{1,\\{1,2\\}\\}) =\n\\{\\varnothing,\\ \\{1\\},\\ \\{\\{1,2\\}\\},\\ \\{1,\\{1,2\\}\\}\\}$ — $2^2 = 4$ elements.\nTreat $\\{1,2\\}$ as a single element here.\n",
+      "theory_md": "## P(A): all subsets\n\n$\\mathcal P(A)$ is the set of **all** subsets of $A$, including $\\varnothing$ and\n$A$. If $|A| = n$ then $|\\mathcal P(A)| = 2^n$ (each element is in or out).\n\n**Example.** $\\mathcal P(\\{1,\\{1,2\\}\\}) =\n\\{\\varnothing,\\ \\{1\\},\\ \\{\\{1,2\\}\\},\\ \\{1,\\{1,2\\}\\}\\}$: $2^2 = 4$ elements.\nTreat $\\{1,2\\}$ as a single element here.\n",
       "card": {
         "question": "How many elements does P({1, {1,2}}) have?",
         "answer": "4",
@@ -454,7 +454,7 @@
       "prerequisites": [
         "proofs.sets"
       ],
-      "theory_md": "## Three properties of $f: A \\to B$\n\n- **Injective** (one-to-one): $f(a)=f(b) \\Rightarrow a=b$.\n- **Surjective** (onto): every $b \\in B$ has some $a$ with $f(a)=b$\n  ($\\operatorname{Im} f = B$).\n- **Bijective:** both — a perfect pairing (has an inverse).\n\nTo prove injectivity, assume $f(a)=f(b)$ and derive $a=b$. To prove surjectivity,\ntake arbitrary $b$ and construct a preimage.\n",
+      "theory_md": "## Three properties of $f: A \\to B$\n\n- **Injective** (one-to-one): $f(a)=f(b) \\Rightarrow a=b$.\n- **Surjective** (onto): every $b \\in B$ has some $a$ with $f(a)=b$\n  ($\\operatorname{Im} f = B$).\n- **Bijective:** both; a perfect pairing (has an inverse).\n\nTo prove injectivity, assume $f(a)=f(b)$ and derive $a=b$. To prove surjectivity,\ntake arbitrary $b$ and construct a preimage.\n",
       "card": {
         "question": "To prove a function f is injective, you assume:",
         "answer": "f(a) = f(b) and derive a = b",
@@ -577,7 +577,7 @@
         "distractors": [
           "Reflexivity",
           "Transitivity",
-          "None — it is an equivalence relation"
+          "None: it is an equivalence relation"
         ]
       }
     },
@@ -609,7 +609,7 @@
         "proofs.equivalence_class",
         "proofs.congruence"
       ],
-      "theory_md": "## Independence of representative\n\nAn operation on classes $[x] \\oplus [y] = [x+y]$ is **well-defined** only if the\nresult doesn't depend on which representatives you pick: if $x\\equiv x'$ and\n$y\\equiv y'$ then $x+y \\equiv x'+y'$.\n\nThis holds for $+,\\times$ mod $m$ (congruence respects them) but can fail for other\nrelations — always check.\n",
+      "theory_md": "## Independence of representative\n\nAn operation on classes $[x] \\oplus [y] = [x+y]$ is **well-defined** only if the\nresult doesn't depend on which representatives you pick: if $x\\equiv x'$ and\n$y\\equiv y'$ then $x+y \\equiv x'+y'$.\n\nThis holds for $+,\\times$ mod $m$ (congruence respects them) but can fail for other\nrelations, always check.\n",
       "card": {
         "question": "An operation on equivalence classes is 'well-defined' when:",
         "answer": "The result is independent of which representatives are chosen",
@@ -648,7 +648,7 @@
       "prerequisites": [
         "proofs.countable"
       ],
-      "theory_md": "## Bigger than ℕ\n\n$\\mathbb R$ (and $\\{0,1\\}^{\\mathbb N}$) is **uncountable** — Cantor's diagonal\nargument builds a real differing from every entry of any proposed list.\n\n- A superset of an uncountable set is uncountable (HW7 Q1).\n- If there's an injection $\\mathbb R \\to X$, then $X$ is uncountable.\n",
+      "theory_md": "## Bigger than ℕ\n\n$\\mathbb R$ (and $\\{0,1\\}^{\\mathbb N}$) is **uncountable**; Cantor's diagonal\nargument builds a real differing from every entry of any proposed list.\n\n- A superset of an uncountable set is uncountable (HW7 Q1).\n- If there's an injection $\\mathbb R \\to X$, then $X$ is uncountable.\n",
       "card": {
         "question": "Cantor's diagonal argument shows that:",
         "answer": "ℝ is uncountable",
@@ -667,7 +667,7 @@
       "prerequisites": [
         "proofs.uncountable"
       ],
-      "theory_md": "## Comparing cardinalities\n\n**CSB:** if there are injections $A \\to B$ **and** $B \\to A$, then there is a\nbijection $A \\to B$, i.e. $|A| = |B|$.\n\nIt lets you prove $|A|=|B|$ by building two injections instead of one bijection —\ne.g. $|\\mathbb R| = |\\{0,1\\}^{\\mathbb N}|$.\n",
+      "theory_md": "## Comparing cardinalities\n\n**CSB:** if there are injections $A \\to B$ **and** $B \\to A$, then there is a\nbijection $A \\to B$, i.e. $|A| = |B|$.\n\nIt lets you prove $|A|=|B|$ by building two injections instead of one bijection;\ne.g. $|\\mathbb R| = |\\{0,1\\}^{\\mathbb N}|$.\n",
       "card": {
         "question": "The Cantor–Schröder–Bernstein theorem concludes |A| = |B| from:",
         "answer": "Injections A → B and B → A",

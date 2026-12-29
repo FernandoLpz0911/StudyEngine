@@ -1,4 +1,4 @@
-"""RecordTracker: log-wide record run + crossing detection (issue #1)."""
+"""RecordTracker: log-wide record run + crossing detection."""
 import engine.subjects  # noqa: F401
 from engine.db import dao
 from engine.engagement import RecordTracker
@@ -39,9 +39,9 @@ class TestDetect:
 
     def test_longest_run_fires_at_the_crossing_then_stays_silent(self):
         t = _tracker(longest_run=8, run=8)  # one past the current best
-        assert self._longest(t.detect(True, 6000, 10))  # run 9 — new record
-        assert not self._longest(t.detect(True, 6000, 10))  # run 10 — silent
-        assert not self._longest(t.detect(True, 6000, 10))  # run 11 — silent
+        assert self._longest(t.detect(True, 6000, 10))  # run 9, new record
+        assert not self._longest(t.detect(True, 6000, 10))  # run 10, silent
+        assert not self._longest(t.detect(True, 6000, 10))  # run 11; silent
 
     def test_short_runs_never_record(self):
         t = _tracker(longest_run=1, run=1)
@@ -52,12 +52,12 @@ class TestDetect:
         assert self._longest(t.detect(True, 6000, 10))  # crossing at 9
         for _ in range(11):  # climb to 20, all silent
             assert not self._longest(t.detect(True, 6000, 10))
-        t.detect(False, 6000, 10)  # run ends — peak of 20 banked
+        t.detect(False, 6000, 10)  # run ends: peak of 20 banked
         for _ in range(9):  # a later run back up to the old ×9 crossing
             assert not self._longest(t.detect(True, 6000, 10))
         for _ in range(11):  # ...climbs to 20, still silent
             t.detect(True, 6000, 10)
-        assert self._longest(t.detect(True, 6000, 10))  # run 21 — genuine new record
+        assert self._longest(t.detect(True, 6000, 10))  # run 21; genuine new record
 
     def test_biggest_day_fires_only_at_the_crossing(self):
         assert any(
@@ -77,14 +77,12 @@ class TestDetect:
 
 class TestSnapshot:
     def test_seeds_the_run_from_the_logs_trailing_correct_count(self, db):
-        # A run of 4 correct is both the all-time best and the trailing run. If
-        # snapshot seeds the current run from it, a single further correct answer
-        # crosses to ×5 — proof the run continues across the session boundary
-        # instead of restarting at zero (issue #1 / finding #3).
+        # Four correct in a row is the best run and the current one. One more correct answer
+        # should make it five, not start over.
         _log_correct_run("diffeq", 4)
         tracker = RecordTracker.snapshot()
         records = tracker.detect(True, 6000, answered_today_before=4)
-        assert any("longest run — ×5" in r for r in records)
+        assert any("longest run, ×5" in r for r in records)
 
     def test_a_broken_trailing_run_seeds_zero(self, db):
         _log_correct_run("diffeq", 4)
@@ -93,7 +91,7 @@ class TestSnapshot:
         item = dao.log_shown(session, concept_id, "diffeq", "recall")
         dao.log_answered(item, "z", False, 1, 6000)  # a wrong answer ends the run
         tracker = RecordTracker.snapshot()
-        # One correct now is run 1, nowhere near the banked best of 4 — silent.
+        # One correct now is run 1, nowhere near the banked best of 4; silent.
         assert not any(
             "longest run" in r for r in tracker.detect(True, 6000, 5)
         )

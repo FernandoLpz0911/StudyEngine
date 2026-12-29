@@ -1,17 +1,7 @@
-"""Plottable shapes for the distributions the exam asks about.
+"""Distribution shapes to plot.
 
-A learner can compute E[X] for a Gamma and still not know what a Gamma *looks
-like* — which way it skews, what happens to the tail as alpha grows, why the
-exponential is the alpha=1 case. That is a gap arithmetic practice does not close,
-because none of the generators ever draw the thing they are asking about.
-
-The curves are sampled here rather than in the browser, from the *same*
-`scipy.stats` objects the generators and graders use. A second implementation in
-TypeScript would be a second source of truth for the same mathematics, free to
-drift, and a plot that disagrees with the grader teaches the wrong shape
-confidently. Same reasoning as a generator owning its worked solution (ADR-0003).
-
-Pure functions over parameters; nothing here reads the database or the log.
+Sampled from the same scipy.stats objects the generators and graders use, so the plots match the
+answers. Nothing here reads the database.
 """
 from __future__ import annotations
 
@@ -49,7 +39,7 @@ class Param:
 @dataclass(frozen=True)
 class Related:
     """A neighbouring family, and the relationship. Exam P is largely built out
-    of these — half the paper is one distribution wearing another's clothes, and
+    of these: half the paper is one distribution wearing another's clothes, and
     a learner who knows the map has far less to memorise."""
 
     key: str
@@ -67,13 +57,13 @@ class Family:
     name: str
     kind: str  # "continuous" | "discrete"
     params: tuple[Param, ...]
-    #: One sentence on what the shape *is*, in shape terms rather than formulas —
+    #: One sentence on what the shape *is*, in shape terms rather than formulas;
     #: the plot is already showing the formula's consequences.
     blurb: str
     #: The situation this distribution *is*, stated once in plain terms.
     models: str = ""
     #: Concrete cases, actuarial where the exam is actuarial. Recognition is the
-    #: skill being tested — the algebra is worthless if the wrong family is picked.
+    #: skill being tested; the algebra is worthless if the wrong family is picked.
     examples: tuple[str, ...] = ()
     #: The phrase in a problem statement that gives it away.
     tell: str = ""
@@ -81,9 +71,7 @@ class Family:
     related: tuple[Related, ...] = ()
     #: Traps this family is known for on the exam.
     caution: str = ""
-    #: Not named by the Exam P syllabus and absent from every official sample
-    #: question. Kept because the shapes are worth knowing and Exam FAM/STAM do
-    #: test them — but labelled, so study time is not spent on them by accident.
+    #: Not on the Exam P syllabus. Exams FAM and STAM test them, so they are kept and labelled.
     off_syllabus: bool = False
 
     def as_dict(self) -> dict:
@@ -120,13 +108,13 @@ FAMILIES: dict[str, Family] = {
             _p("sigma", "σ (sd)", 0.5, 8, 0.1, 1,
                "Widens it. Area is fixed at 1, so wider forces shorter."),
         ),
-        "Symmetric bell. μ slides it, σ widens it — the area stays 1, so\n"
+        "Symmetric bell. μ slides it, σ widens it; the area stays 1, so\n"
         "wider means shorter.",
         models="What you get when many small independent effects add up, whatever "
                "those effects were individually distributed as. That is the Central "
                "Limit Theorem, and it is why this shape is everywhere.",
         examples=(
-            "Total claims on a large portfolio — thousands of small independent losses added.",
+            "Total claims on a large portfolio: thousands of small independent losses added.",
             "The average of a large sample, no matter what the individual draws looked like.",
             "Measurement error, where many tiny disturbances accumulate.",
         ),
@@ -135,7 +123,7 @@ FAMILIES: dict[str, Family] = {
         caution="Standardise before using a table: Z = (X − μ)/σ. Most lost marks here "
                 "are arithmetic on that step, not the concept.",
         related=(
-            _r("lognormal", "If X is Normal then e^X is Lognormal — the multiplicative version."),
+            _r("lognormal", "If X is Normal then e^X is Lognormal; the multiplicative version."),
             _r("chisquare", "Add k squared standard Normals and you get Chi-square with k df."),
             _r("binomial", "A Binomial with large n approaches this shape."),
         ),
@@ -143,7 +131,7 @@ FAMILIES: dict[str, Family] = {
     "exponential": Family(
         "exponential", "Exponential", "continuous",
         (_p("lam", "λ (rate)", 0.1, 3, 0.05, 1,
-            "Events per unit time. Higher λ means faster decay and shorter waits — "
+            "Events per unit time. Higher λ means faster decay and shorter waits; "
             "the mean is 1/λ."),),
         "Starts at its highest and decays. Memoryless: the tail past any\n"
         "point is the same shape again.",
@@ -156,13 +144,13 @@ FAMILIES: dict[str, Family] = {
         ),
         tell="\"time until\", \"waiting time\", \"constant failure rate\", or the word "
              "memoryless outright.",
-        caution="Memorylessness is the whole point: P(X > s + t | X > s) = P(X > t). "
+        caution="It is memoryless: P(X > s + t | X > s) = P(X > t). "
                 "A component that has survived ten years is as good as new.",
         related=(
             _r("poisson", "Two views of one process: Poisson counts the events, "
                           "Exponential times the gaps between them."),
             _r("gamma", "Gamma with α = 1 is exactly this."),
-            _r("weibull", "Weibull with α = 1 is exactly this — the constant-hazard case."),
+            _r("weibull", "Weibull with α = 1 is exactly this; the constant-hazard case."),
             _r("geometric", "The discrete analogue: also memoryless, also decreasing."),
         ),
     ),
@@ -186,7 +174,7 @@ FAMILIES: dict[str, Family] = {
         ),
         tell="\"time until the k-th event\", or a positive skewed quantity built by adding "
              "smaller positive pieces.",
-        caution="Mean is αθ and variance αθ² — the scale enters the variance squared. "
+        caution="Mean is αθ and variance αθ²: the scale enters the variance squared. "
                 "Watch for sources that parameterise by rate 1/θ instead.",
         related=(
             _r("exponential", "The α = 1 case."),
@@ -199,12 +187,12 @@ FAMILIES: dict[str, Family] = {
         (
             _p("alpha", "α", 0.5, 6, 0.1, 2, "Pulls mass toward 1. Think of it as "
                                              "successes already seen."),
-            _p("beta", "β", 0.5, 6, 0.1, 2, "Pulls mass toward 0 — failures seen. "
+            _p("beta", "β", 0.5, 6, 0.1, 2, "Pulls mass toward 0; failures seen. "
                                             "Equal and large gives a tight centre."),
         ),
         "Lives on [0,1]. α pulls mass right, β pulls it left; equal and\n"
         "large means a tight centre.",
-        models="A quantity that must lie between 0 and 1 — a proportion, a rate, or a "
+        models="A quantity that must lie between 0 and 1; a proportion, a rate, or a "
                "probability that is itself uncertain.",
         examples=(
             "The fraction of a portfolio that defaults this year.",
@@ -213,7 +201,7 @@ FAMILIES: dict[str, Family] = {
         ),
         tell="anything stated as a proportion, percentage or probability whose value is "
              "itself random.",
-        caution="Both parameters below 1 gives a U shape with mass piled at both ends — "
+        caution="Both parameters below 1 gives a U shape with mass piled at both ends; "
                 "not the hump most people picture. Move the sliders to 0.5 and look.",
         related=(
             _r("continuous_uniform", "α = β = 1 is the uniform on [0,1]."),
@@ -227,13 +215,13 @@ FAMILIES: dict[str, Family] = {
             _p("sigma", "σ (of log X)", 0.1, 1.5, 0.05, 0.5,
                "Spread of log X. Raising it stretches the right tail hard."),
         ),
-        "Right-skewed and positive only — what you get when the\n"
+        "Right-skewed and positive only: what you get when the\n"
         "*logarithm* is Normal.",
         models="A positive quantity produced by many independent effects that "
                "*multiply* rather than add. Taking logs turns the products into sums, "
                "and the CLT does the rest.",
         examples=(
-            "Individual claim severity — most claims small, a few enormous.",
+            "Individual claim severity: most claims small, a few enormous.",
             "Asset prices compounding over time.",
             "Income distributions.",
         ),
@@ -261,7 +249,7 @@ FAMILIES: dict[str, Family] = {
             "A point dropped at random on a line segment.",
         ),
         tell="\"uniformly distributed\", \"at random between\", \"equally likely anywhere in\".",
-        caution="Probabilities are just length ratios — no integration needed. "
+        caution="Probabilities are just length ratios, no integration needed. "
                 "Mean (a+b)/2, variance (b−a)²/12.",
         related=(
             _r("beta", "The Beta with α = β = 1 on [0,1]."),
@@ -282,7 +270,7 @@ FAMILIES: dict[str, Family] = {
         examples=(
             "Large liability or catastrophe claims.",
             "Wealth and income at the top of the distribution.",
-            "City sizes, file sizes — anything with a fat upper tail.",
+            "City sizes, file sizes: anything with a fat upper tail.",
         ),
         tell="\"heavy tailed\", \"large losses\", or a survival function that decays like a "
              "power rather than an exponential.",
@@ -301,11 +289,11 @@ FAMILIES: dict[str, Family] = {
         ),
         "Exponential with a bendable hazard: α<1 fails early, α=1 is\n"
         "exponential, α>1 wears out.",
-        models="Lifetimes where the failure rate changes with age — the exponential's "
+        models="Lifetimes where the failure rate changes with age; the exponential's "
                "constant-risk assumption relaxed.",
         examples=(
-            "Machinery that wears out (α > 1) — risk climbs with age.",
-            "Manufacturing defects surfacing early (α < 1) — survivors get safer.",
+            "Machinery that wears out (α > 1), risk climbs with age.",
+            "Manufacturing defects surfacing early (α < 1), survivors get safer.",
             "Component life in reliability work generally.",
         ),
         tell="\"failure rate increases/decreases with time\", or an explicit hazard function.",
@@ -317,7 +305,7 @@ FAMILIES: dict[str, Family] = {
     "chisquare": Family(
         "chisquare", "Chi-square", "continuous",
         (_p("k", "k (df)", 1, 12, 1, 3,
-            "Degrees of freedom — how many squared Normals were added. Higher k moves "
+            "Degrees of freedom: how many squared Normals were added. Higher k moves "
             "the peak right and restores symmetry."),),
         "Sum of k squared standard Normals. Right-skewed at low k,\n"
         "symmetric as k grows.",
@@ -327,7 +315,7 @@ FAMILIES: dict[str, Family] = {
             "Goodness-of-fit statistics.",
         ),
         tell="squared Normal quantities being summed, or degrees of freedom mentioned.",
-        caution="Mean is k and variance is 2k. Positive only — squaring destroys the sign.",
+        caution="Mean is k and variance is 2k. Positive only; squaring destroys the sign.",
         related=(
             _r("gamma", "It is a Gamma with α = k/2 and θ = 2."),
             _r("normal", "Built from squared standard Normals."),
@@ -377,7 +365,7 @@ FAMILIES: dict[str, Family] = {
             "Accidents at a junction per year.",
             "Defects per square metre of material.",
         ),
-        tell="\"per hour\", \"per year\", \"on average λ events\" — a rate over a stated window.",
+        tell="\"per hour\", \"per year\", \"on average λ events\"; a rate over a stated window.",
         caution="Rescale λ with the window. If it is 3 per hour and the question asks "
                 "about 20 minutes, λ becomes 1.",
         related=(
@@ -391,7 +379,7 @@ FAMILIES: dict[str, Family] = {
         (_p("p", "p (success)", 0.05, 0.9, 0.05, 0.3,
             "Success chance per trial. Higher p means the first success comes sooner "
             "and the decay is steeper."),),
-        "Trials until the first success. Always decreasing — the first\n"
+        "Trials until the first success. Always decreasing; the first\n"
         "trial is the single likeliest.",
         models="How many independent trials until the first success, when each trial "
                "succeeds with the same probability.",
@@ -401,11 +389,11 @@ FAMILIES: dict[str, Family] = {
             "Months until a device first fails.",
         ),
         tell="\"until the first\", \"how many attempts before\".",
-        caution="Two conventions exist — counting trials (support 1,2,3…, mean 1/p) or "
+        caution="Two conventions exist: counting trials (support 1,2,3…, mean 1/p) or "
                 "failures (support 0,1,2…, mean (1−p)/p). This app counts trials.",
         related=(
             _r("negbinomial", "The r = 1 case."),
-            _r("exponential", "The continuous analogue — also memoryless."),
+            _r("exponential", "The continuous analogue, also memoryless."),
         ),
     ),
     "negbinomial": Family(
@@ -417,7 +405,7 @@ FAMILIES: dict[str, Family] = {
             _p("p", "p (success)", 0.05, 0.9, 0.05, 0.4,
                "Success chance per trial. Lower p means a longer, flatter wait."),
         ),
-        "Trials until the r-th success — the geometric repeated r times,\n"
+        "Trials until the r-th success: the geometric repeated r times,\n"
         "so it humps rather than decays.",
         models="How many trials until the r-th success. Also the standard fix for count "
                "data whose variance exceeds its mean, which Poisson cannot represent.",
@@ -427,7 +415,7 @@ FAMILIES: dict[str, Family] = {
             "are far riskier than others.",
         ),
         tell="\"until the r-th\", or counts that are more variable than a Poisson allows.",
-        caution="Variance is always greater than the mean here — that is precisely what "
+        caution="Variance is always greater than the mean here; that is what "
                 "it is chosen for.",
         related=(
             _r("geometric", "r = 1 is the geometric."),
@@ -454,7 +442,7 @@ FAMILIES: dict[str, Family] = {
         ),
         tell="\"without replacement\", or a small finite population stated explicitly.",
         caution="If replacement is mentioned, or the population is huge relative to the "
-                "sample, use the Binomial instead — that is the usual trap.",
+                "sample, use the Binomial instead: that is the usual trap.",
         related=(_r("binomial", "The same question *with* replacement."),),
     ),
     "discrete_uniform": Family(
@@ -480,12 +468,12 @@ FAMILIES: dict[str, Family] = {
         models="One trial with two outcomes. Everything that counts successes is built "
                "by repeating this.",
         examples=(
-            "Does this policy file a claim this year — yes or no.",
+            "Does this policy file a claim this year; yes or no.",
             "A single coin toss.",
             "An indicator variable for whether an event happened.",
         ),
         tell="a single yes/no outcome, or an indicator variable.",
-        caution="Mean p, variance p(1−p) — maximised at p = 0.5, and near zero when the "
+        caution="Mean p, variance p(1−p): maximised at p = 0.5, and near zero when the "
                 "outcome is nearly certain either way.",
         related=(
             _r("binomial", "n independent Bernoullis added together."),
@@ -496,12 +484,9 @@ FAMILIES: dict[str, Family] = {
 
 
 def _frozen(key: str, params: dict[str, float]):
-    """The scipy distribution object for a family, in *exam* parameterisation.
+    """The scipy distribution for a family, using the exam's parameters.
 
-    scipy's own conventions differ from the exam's in several places — its
-    `expon`/`gamma` take a scale where the syllabus quotes a rate, its `weibull_min`
-    calls the shape `c` — so the translation happens once, here, rather than at
-    each call site where it could be done inconsistently.
+    scipy uses a scale where the exam uses a rate, so the conversion is done here.
     """
     p = params
 
@@ -566,9 +551,7 @@ class Curve:
     ys: list[float]
     mean: float | None
     variance: float | None
-    #: Probability of the shaded interval, when one was asked for. The point of
-    #: the shading: it makes "area under the curve" and "probability" the same
-    #: object on screen instead of two facts to be connected later.
+    #: Probability of the shaded interval, when one was asked for.
     shaded_prob: float | None = None
     lo: float | None = None
     hi: float | None = None
@@ -583,12 +566,7 @@ def curve(
     lo: float | None = None,
     hi: float | None = None,
 ) -> Curve:
-    """Sample a family's density (or mass) over a sensible window.
-
-    The window is the 0.1st–99.9th percentile rather than the full support: an
-    exponential runs to infinity and a Normal to both, and a plot scaled to
-    include a tail nobody can see wastes the whole width on empty space.
-    """
+    """Sample a family's density or mass from the 0.1st to the 99.9th percentile."""
     family = FAMILIES[key]
     values = _defaults(family, params)
     dist = _frozen(key, values)
@@ -635,11 +613,7 @@ def curve(
 
 
 def family_for_concept(concept) -> str | None:
-    """The plottable family a concept teaches, if it teaches one.
-
-    Read from the generator `kind`, so the catalogue is keyed by the same name the
-    concept graph already uses and there is no second mapping to keep in step.
-    """
+    """The distribution a concept teaches, if any, found from its generator `kind`."""
     spec = getattr(concept, "generator", None)
     if not spec:
         return None

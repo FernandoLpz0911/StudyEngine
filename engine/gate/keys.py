@@ -1,17 +1,8 @@
-"""Temporarily disarm GNOME's compositor-level shortcuts while the gate is up.
+"""Turn off GNOME's shortcuts while the gate is up.
 
-X seat grabs are not enough on their own: GNOME Shell binds Super, Alt+Tab,
-Alt+F2 and Ctrl+Alt+T above any ordinary client, so those keys act on the desktop
-behind the gate rather than reaching it.
-
-The snapshot is written to disk *before* anything is cleared, so an unclean death
-— `kill -9`, an X crash, a power cut — leaves a recoverable state rather than a
-desktop with no shortcuts. Any later run repairs it before doing anything else
-(ADR-0004).
-
-Deliberately left alone: volume, brightness, screenshots, power/suspend, screen
-lock, and VT switching. None of them dismiss the gate, and taking away the power
-and volume keys punishes the learner without enforcing anything.
+GNOME handles Super, Alt+Tab and similar keys before any window sees them. The current bindings
+are saved to disk before they are cleared, so they can be restored after a crash. Volume,
+brightness, power, screen lock and VT switching are left alone.
 """
 from __future__ import annotations
 
@@ -137,19 +128,15 @@ def _set(schema: str, key: str, value: str) -> bool:
 
 
 def _empty_for(value: str) -> str:
-    """The 'no binding' literal matching the GVariant type we just read.
+    """The "no binding" value for the type just read.
 
-    Inferred from the serialised value rather than a hand-kept type table. A
-    populated array prints as `['<Super>a']`, a plain string as `'Super_L'` — and
-    an *already empty* array prints with its type annotation, `@as []`, which is
-    why the `@a` prefix has to count as an array too. Getting this wrong means
-    setting `''` on an array key, which gsettings rejects and we would skip.
+    An empty array prints as `@as []`, so the `@a` prefix counts as an array too.
     """
     return "[]" if value.startswith(("[", "@a")) else "''"
 
 
 def _custom_binding_targets() -> list[tuple[str, str]]:
-    """User-defined shortcuts, as (schema:path, key) — any one could be an exit."""
+    """User-defined shortcuts, as (schema:path, key); any one could be an exit."""
     raw = _get(_MEDIA, "custom-keybindings")
     if not raw or raw.startswith("@as []") or raw == "[]":
         return []
@@ -185,11 +172,10 @@ def restore() -> int:
 
 
 def neutralize() -> int:
-    """Snapshot the managed bindings to disk, then clear them. Returns count cleared.
+    """Save the bindings to disk, then clear them, and return how many were cleared.
 
-    A stale snapshot means a previous gate died without restoring; it is replayed
-    first so we never snapshot the *cleared* state over the real one and make the
-    damage permanent.
+    If an old save exists, it is restored first so the cleared state never replaces the real
+    one.
     """
     restore()
     state_dir().mkdir(parents=True, exist_ok=True)

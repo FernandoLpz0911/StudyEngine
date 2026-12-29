@@ -1,11 +1,7 @@
-"""Load subject concept-graph seed JSON into SQLite.
+"""Load each subject's concept_graph.seed.json into SQLite.
 
-Each subject directory under SUBJECTS_DIR holds a concept_graph.seed.json with a
-``subject`` key and a ``concepts`` list. A concept is one of two modes:
-
-  - generator: has a ``generator`` object {kind, params}; problems are produced
-    algorithmically with closed-form answers.
-  - recall: has ``card`` {front, back}; a flashcard self-graded into FSRS.
+A concept is either a generator, with a `generator` object {kind, params}, or a recall card,
+with `card` {question, answer, distractors}.
 """
 from __future__ import annotations
 

@@ -27,7 +27,7 @@ def _bce_loss(
     """Masked BCE: only valid steps contribute, gathered at next concept."""
     # Gather predicted P(correct) at next-step concept index
     # t_indices: (B, T) long
-    concept_idx = batch.t_indices.unsqueeze(-1)     # (B, T, 1) — for gather
+    concept_idx = batch.t_indices.unsqueeze(-1)     # (B, T, 1), for gather
     p_correct = preds.gather(2, concept_idx).squeeze(-1)  # (B, T)
 
     loss = nn.functional.binary_cross_entropy(

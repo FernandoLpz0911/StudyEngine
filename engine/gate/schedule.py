@@ -1,10 +1,4 @@
-"""When the gate is entitled to exist at all — pure functions of the exam date.
-
-The gate serves one sitting. It falls silent on the eve so the learner sleeps and
-sits the exam unfought, and retires permanently once that exam is behind them
-rather than outliving its own reason (ADR-0004). Everything here is a pure
-function of (exam date, now) so the lifecycle is unit-testable without a clock.
-"""
+"""Decides from the exam date whether the gate should run at all."""
 from __future__ import annotations
 
 from datetime import date, datetime, timedelta
@@ -16,21 +10,12 @@ def days_until(exam: date, today: date) -> int:
 
 
 def is_retired(exam: date | None, today: date) -> bool:
-    """True once the sitting is behind us — the gate has done its job and stops.
-
-    Retirement is by date, not by hour: on exam day itself the gate is already
-    suppressed by the eve rule, so there is no window where it fires on the way
-    to the exam hall.
-    """
+    """True once the exam is over."""
     return exam is not None and today > exam
 
 
 def is_eve_suppressed(exam: date | None, now: datetime, eve_hour: int) -> bool:
-    """True from `eve_hour` the night before the exam through the end of exam day.
-
-    Sleep the night before is worth more than one more quota, and a gate between
-    the learner and the door on exam morning is actively harmful.
-    """
+    """True from `eve_hour` the night before the exam until the end of exam day."""
     if exam is None:
         return False
     eve = datetime.combine(exam - timedelta(days=1), datetime.min.time()).replace(

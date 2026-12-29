@@ -1,9 +1,4 @@
-"""Recall mode as objective multiple-choice — no self-rating.
-
-A recall concept stores a question, one correct answer, and distractors. It is
-served as a shuffled multiple-choice item and graded the same way as a generator
-problem: the chosen option either equals the correct one or it does not.
-"""
+"""Shows recall cards as multiple choice questions."""
 from __future__ import annotations
 
 from dataclasses import dataclass

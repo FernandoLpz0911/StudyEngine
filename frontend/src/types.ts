@@ -95,10 +95,12 @@ export interface NextItem {
   cold?: boolean;
   leech?: boolean;
   lapses?: number;
-  /** Teaching stage: "study" shows this problem's own solution before answering,
-   *  "paired" shows a solved sibling problem, "solo" shows nothing. */
+  /**
+   * "study" shows this problem's solution first, "paired" shows a similar solved problem,
+   * "solo" shows nothing.
+   */
   stage?: "study" | "paired" | "solo";
-  /** Plottable distribution family this concept is about, if any. */
+  /** Distribution to plot for this concept, if any. */
   distribution?: string | null;
   example?: string[];
   example_statement?: string;
@@ -122,10 +124,10 @@ export interface AnswerResult {
   why_wrong?: string;
   fatigued?: boolean;
   ask_mnemonic: boolean;
-  /** Ask which solution step first went wrong — a miss on unscaffolded work. */
+  /** Ask which solution step went wrong. */
   ask_reflection: boolean;
   stage: "study" | "paired" | "solo";
-  /** The explanation was opened before answering: no readiness credit, no XP. */
+  /** The explanation was opened before answering, so there is no readiness credit or XP. */
   aided: boolean;
   distribution?: string | null;
   distribution_params?: Record<string, number>;
@@ -153,13 +155,13 @@ export interface DistFamily {
   name: string;
   kind: "continuous" | "discrete";
   blurb: string;
-  /** The situation this distribution is. */
+  /** What this distribution is used for. */
   models: string;
   examples: string[];
-  /** The phrase in a problem that gives it away. */
+  /** Words in a problem that point to it. */
   tell: string;
   caution: string;
-  /** Not named by the Exam P syllabus and absent from every official sample question. */
+  /** Not on the Exam P syllabus. */
   off_syllabus: boolean;
   related: DistRelated[];
   params: DistParam[];

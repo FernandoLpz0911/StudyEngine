@@ -1,18 +1,4 @@
-"""Outcomes the graph reached for but never actually asked.
-
-Three syllabus items were formally "covered" by a concept that never generated a
-question about them, which is the same as not covering them at all:
-
-  2(c) mode                       `uv.percentiles` asked only percentile and median
-  2(d) coefficient of variation   named in the outcome, absent everywhere
-  3(a) joint pmf and joint CDF    served as a continuous double integral, while the
-       *for discrete variables*   syllabus text references exclude continuous
-                                  multivariate and the official sample set has 23
-                                  "joint probability function" questions and zero
-                                  "joint density" ones
-
-Each generator carries its own worked solution (ADR-0003).
-"""
+"""Generators for Exam P syllabus outcomes that had no questions yet."""
 from __future__ import annotations
 
 import numpy as np
@@ -22,7 +8,7 @@ from engine.generation.base import Problem, make_mc_choices, register
 
 @register("coefficient_of_variation")
 def gen_cv(ask: str, ranges: dict, seed: int) -> Problem:
-    """CV = σ/μ — a unitless spread, so two risks of different size compare."""
+    """CV = σ/μ: a unitless spread, so two risks of different size compare."""
     rng = np.random.default_rng(seed)
 
     if ask == "cv_from_moments":
@@ -68,7 +54,7 @@ def gen_cv(ask: str, ranges: dict, seed: int) -> Problem:
 
 @register("mode_continuous")
 def gen_mode(ask: str, ranges: dict, seed: int) -> Problem:
-    """The value where the density peaks — found by setting f'(x) = 0."""
+    """The value where the density peaks: found by setting f'(x) = 0."""
     rng = np.random.default_rng(seed)
 
     if ask == "mode_beta_shape":
@@ -82,7 +68,7 @@ def gen_mode(ask: str, ranges: dict, seed: int) -> Problem:
         steps = [
             "The mode maximises f, and the constant c does not move the maximum.",
             f"d/dx [ {a}·ln x + {b}·ln(1−x) ] = {a}/x − {b}/(1−x) = 0",
-            f"{a}(1−x) = {b}x  ⟹  x = {a}/({a}+{b})",
+            f"{a}(1−x) = {b}x  =>  x = {a}/({a}+{b})",
             f"= {ans}",
         ]
         params = {"a": a, "b": b}
@@ -113,19 +99,14 @@ def gen_mode(ask: str, ranges: dict, seed: int) -> Problem:
 
 
 def _joint_grid(c_num: int, xs: range, ys: range) -> np.ndarray:
-    """p(x, y) = (x + y) / total over the grid — a valid joint pmf by construction."""
+    """p(x, y) = (x + y) / total over the grid; a valid joint pmf by construction."""
     grid = np.array([[x + y for y in ys] for x in xs], dtype=float)
     return grid / grid.sum()
 
 
 @register("joint_discrete")
 def gen_joint_discrete(ask: str, ranges: dict, seed: int) -> Problem:
-    """Joint pmf and joint CDF for *discrete* variables — syllabus outcome 3(a).
-
-    The pmf is stated in closed form over a small integer grid, which is how the
-    official sample questions phrase it ("the joint probability function of X and
-    Y is p(x, y) = ..."), rather than as a table the statement would have to draw.
-    """
+    """Joint pmf and joint CDF for discrete variables, syllabus outcome 3(a)."""
     rng = np.random.default_rng(seed)
     nx = int(rng.integers(2, 4))
     ny = int(rng.integers(2, 4))
@@ -143,7 +124,7 @@ def gen_joint_discrete(ask: str, ranges: dict, seed: int) -> Problem:
         steps = [
             f"The masses must sum to 1 over all {nx}×{ny} pairs.",
             f"Σ (x + y) over the grid = {total}",
-            f"c·{total} = 1  ⟹  c = 1/{total}",
+            f"c·{total} = 1  =>  c = 1/{total}",
             f"= {ans}",
         ]
         wrongs = [round(total, 4), round(1 / (nx * ny), 4), round(2 / total, 4)]

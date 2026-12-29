@@ -1,4 +1,4 @@
-"""HTTP API: study loop, progress, map, mnemonic — over the real engine."""
+"""HTTP API: study loop, progress, map, mnemonic; over the real engine."""
 from fastapi.testclient import TestClient
 
 from engine import api
@@ -24,7 +24,7 @@ class TestStudyLoop:
             nxt = client.get(f"/api/session/{sid}/next").json()
             assert nxt["done"] is False
             assert nxt["question"]
-            # Generator problems are free response now (ADR-0014); only
+            # Generator problems are free response now; only
             # recall cards still carry options.
             if nxt["mode"] == "recall":
                 assert nxt["choices"]

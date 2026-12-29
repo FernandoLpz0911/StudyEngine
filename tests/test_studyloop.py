@@ -1,7 +1,4 @@
-"""StudyLoop: the session-local fold layered on canonical Settle (ADR-0002).
-
-Drives the loop directly — no HTTP, no stdin — which is the point of the seam.
-"""
+"""StudyLoop: the session's own state on top of settle_answer."""
 import engine.subjects  # noqa: F401
 from engine.loop import Done, StudyLoop, Turn
 

@@ -3,11 +3,10 @@ import { api } from "../api";
 import DistributionPlot from "./DistributionPlot";
 import type { Curve, DistFamily } from "../types";
 
-/* The explorer: pick a family, move its parameters, watch the shape answer.
- *
- * Deliberately outside the study loop and carrying no penalty. Nothing here is
- * being graded, so there is no unaided evidence to protect — this is where you
- * come to find out what a Gamma *is*, as opposed to being asked for one. */
+/**
+ * Pick a distribution, move its parameters and see how the shape changes. Nothing here is
+ * graded.
+ */
 
 export default function Distributions() {
   const [families, setFamilies] = useState<DistFamily[]>([]);
@@ -22,8 +21,7 @@ export default function Distributions() {
 
   const family = families.find((f) => f.key === key);
 
-  // Parameters reset to the family's defaults on switch, and the selected region
-  // is dropped: an interval chosen on a Beta means nothing on a Poisson.
+  // Reset the parameters and the selected interval when switching.
   useEffect(() => {
     if (!family) return;
     setParams(Object.fromEntries(family.params.map((p) => [p.name, p.default])));
@@ -65,9 +63,7 @@ export default function Distributions() {
           <p className="muted dist-blurb">{family.blurb}</p>
           {family.off_syllabus && (
             <p className="note dist-off">
-              ⚠ Not on the Exam P syllabus — the SOA syllabus does not name it and it
-              appears in none of the official sample questions. Worth knowing as shape;
-              not worth study time before this sitting.
+              Not on the Exam P syllabus, so you can skip it for the exam.
             </p>
           )}
 
@@ -85,7 +81,7 @@ export default function Distributions() {
             </p>
             {family.caution && (
               <p className="dist-caution">
-                <b>⚠ Watch out:</b> {family.caution}
+                <b>Watch out:</b> {family.caution}
               </p>
             )}
           </div>
@@ -98,8 +94,7 @@ export default function Distributions() {
           )}
 
           <p className="muted small">
-            Drag across the plot to shade an interval — the number that appears is
-            its area, which is exactly what a probability is.
+            Drag across the plot to shade an interval. Its area is the probability.
             {range && (
               <button className="btn ghost small-btn dist-clear" onClick={() => setRange(null)}>
                 clear
@@ -133,8 +128,7 @@ export default function Distributions() {
             <div className="dist-card">
               <h3>How it relates to the others</h3>
               <p className="muted small">
-                Half of Exam P is one distribution wearing another's clothes. Follow a
-                link and the shape should already look familiar.
+                Many of these are special cases of each other.
               </p>
               <ul className="dist-related">
                 {family.related.map((r) => (

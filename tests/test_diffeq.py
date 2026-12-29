@@ -1,8 +1,4 @@
-"""Answer-key correctness for MATH 220 generators — the core guarantee.
-
-Each test independently recomputes the answer and checks that the generator, the
-multiple-choice set, and the worked solution all agree.
-"""
+"""MATH 220 answers, recomputed independently over many seeds."""
 import math
 
 import engine.subjects  # noqa: F401  (registers generators)

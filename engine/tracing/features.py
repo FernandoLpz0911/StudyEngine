@@ -1,15 +1,4 @@
-"""Per-step temporal features appended to the DKT one-hot input.
-
-Classic DKT ignores time, but recall depends on it. Each step contributes two
-scalars derived from the concept's own history:
-
-  - recall lag: log1p(days since this concept was last seen), so the model can
-    learn forgetting between spaced reviews.
-  - practice volume: log1p(number of prior attempts on this concept).
-
-Both are lightly scaled into roughly [0, 1] so they sit on a comparable scale to
-the binary one-hot entries.
-"""
+"""Time features added to the one-hot input at each step."""
 from __future__ import annotations
 
 import math
@@ -27,12 +16,7 @@ def step_features(lag_days: float, prior_attempts: int) -> list[float]:
 
 
 def encode_features(steps: list[tuple[int, float]]) -> list[list[float]]:
-    """Map a sequence of (concept_idx, time_days) to per-step temporal features.
-
-    `time_days` may use any consistent epoch. For each step, lag is measured from
-    the concept's previous occurrence (0 on first sight) and attempts counts the
-    concept's prior occurrences in the sequence.
-    """
+    """Time features for a sequence of (concept_idx, time_days)."""
     last_seen: dict[int, float] = {}
     attempts: dict[int, int] = {}
     out: list[list[float]] = []

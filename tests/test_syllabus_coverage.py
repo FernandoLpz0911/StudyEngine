@@ -1,16 +1,6 @@
-"""The Exam P concept graph against the SOA syllabus, in both directions.
+"""Checks the Exam P concepts against the SOA syllabus.
 
-Checked once by hand is worth little — the graph drifts. This pins it:
-
-  * every lettered learning outcome has at least one live concept behind it, so a
-    topic cannot be silently dropped;
-  * every live concept answers to some outcome, so material that cannot be
-    examined cannot silently creep back in and start consuming study days.
-
-Source: SOA Exam P syllabus (May 2026), plus the official sample questions and
-solutions. Where the two disagree with intuition, they win — lognormal, Pareto and
-Weibull appear in neither, and chi-square and moment generating functions are
-excluded by name.
+Every learning outcome needs a concept, and every active concept needs an outcome.
 """
 from __future__ import annotations
 
@@ -69,9 +59,7 @@ SUPPORTING = {
     "mv.independence_rv",    # independence in the multivariate setting, used by 3b/3e
 }
 
-#: Zero-weighted and suspended: absent from the outcomes and from every official
-#: sample question, or excluded by name. Kept in the graph because Exam FAM/STAM
-#: does test them.
+#: Suspended, with zero weight: not on the Exam P syllabus. Exams FAM and STAM test them.
 OFF_SYLLABUS = {
     "uv.chisquare",              # syllabus: "Chapter 3 (exclude Chi-Square)"
     "uv.mgf",                    # syllabus: "exclude moment generating functions"
@@ -92,7 +80,7 @@ class TestEverySyllabusOutcomeIsCovered:
     def test_outcome_has_a_live_concept(self, db, outcome):
         live = _live()
         missing = [c for c in OUTCOMES[outcome] if c not in live]
-        assert not missing, f"{outcome} — missing or zero-weighted: {missing}"
+        assert not missing, f"{outcome}: missing or zero-weighted: {missing}"
 
     def test_every_syllabus_distribution_is_generated(self, db):
         kinds = {c.generator["kind"] for c in _live().values() if c.generator}
@@ -101,12 +89,8 @@ class TestEverySyllabusOutcomeIsCovered:
 
 class TestOnlySyllabusMaterialIsLive:
     def test_no_live_concept_is_unaccounted_for(self, db):
-        """The other direction. Material that cannot be examined costs study days
-        and returns no marks, so it must not drift back in unnoticed.
-
-        Three things legitimately account for a concept: a lettered outcome, the
-        Topic 2 objective paragraph that names the distributions, or the
-        supporting list below.
+        """Every active concept needs an outcome, a named distribution, or a place on the
+        supporting list.
         """
         live = _live()
         named = {
@@ -128,9 +112,7 @@ class TestOnlySyllabusMaterialIsLive:
         assert concept.exam_weight == 0
 
     def test_the_continuous_joint_generator_is_wired_to_nothing(self, db):
-        """`joint_basics` builds continuous joint densities and double integrals.
-        The code is kept — Exam FAM/STAM genuinely wants it — but no Exam P
-        concept may point at it, or the topic silently reverts."""
+        """Exams FAM and STAM use this code, but no active Exam P concept should."""
         kinds = {c.generator["kind"] for c in dao.get_concepts("examp") if c.generator}
         assert "joint_basics" not in kinds
 

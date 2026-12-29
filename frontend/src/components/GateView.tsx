@@ -4,12 +4,8 @@ import type { GateStatus } from "../types";
 import StudyView from "./StudyView";
 
 /**
- * The gate's own chrome around the ordinary study loop.
- *
- * Deliberately shows the *correct* count rather than the daily-goal ring: the
- * gate is paid in work done, not attempts made, and the two numbers diverge
- * (ADR-0005). Showing the ring here would tell the learner they are finished
- * while the gate is still shut.
+ * The gate's header around the study screen. Shows correct answers, because that is what the
+ * gate counts. The daily goal counts every answer.
  */
 const POLL_MS = 4000;
 
@@ -110,7 +106,7 @@ export default function GateView() {
 
       <footer className="gate-foot">
         <span className="muted small">
-          Wrong answers don't count, but the concept comes back — keep going.
+          Wrong answers don't count, but the concept comes back; keep going.
         </span>
         <Bail status={status} onBailed={refresh} />
       </footer>

@@ -3,7 +3,7 @@ from engine.mathfmt import latexify
 
 
 def test_bare_number_unchanged():
-    # Generator choices are bare numbers and are echoed back for grading — they
+    # Generator choices are bare numbers and are echoed back for grading; they
     # must pass through verbatim so the answer key still matches.
     assert latexify("4.000") == "4.000"
     assert latexify("15120.000") == "15120.000"

@@ -1,24 +1,4 @@
-"""Loss and payment random variables: deductibles, limits, coinsurance, inflation.
-
-Syllabus outcomes 2(e) and 2(f) — the part of Exam P that is actually *actuarial*.
-Roughly one question in four of the SOA sample set opens "an insurance policy pays
-for a random loss X subject to a deductible of d", and the concept graph covered
-none of it.
-
-Every generator here computes its answer and its worked solution from the same
-closed form in the same function (ADR-0003), so the two cannot drift. The loss
-distributions used are exponential and uniform, both on the syllabus and both with
-tractable stop-loss integrals — the point being tested is the payment
-transformation, not the integration.
-
-The identity all of this hangs on:
-
-    E[X] = E[min(X, d)]  +  E[(X - d)+]
-           ^ retained       ^ paid by the insurer
-
-so a question about what the insurer pays and one about what the policyholder
-keeps are the same computation read from either end.
-"""
+"""Loss and payment problems: deductibles, limits, coinsurance and inflation."""
 from __future__ import annotations
 
 import numpy as np
@@ -27,12 +7,7 @@ from engine.generation.base import Problem, make_mc_choices, register
 
 
 def _exp_layer(lam: float, lo: float, hi: float | None = None) -> float:
-    """E[min(X, hi)] - E[min(X, lo)] for X ~ Exponential(rate λ).
-
-    The expected loss in the layer between `lo` and `hi`, since ∫ S(x) dx over the
-    layer is exactly what the insurer pays for it. `hi=None` means an unlimited
-    top, which is the ordinary-deductible case.
-    """
+    """E[min(X, hi)] - E[min(X, lo)] for X ~ Exponential(rate λ)."""
     top = 0.0 if hi is None else float(np.exp(-lam * hi))
     return float((np.exp(-lam * lo) - top) / lam)
 
@@ -182,11 +157,9 @@ def gen_limit(ask: str, ranges: dict, seed: int) -> Problem:
 
 @register("insurance_coinsurance")
 def gen_coinsurance(ask: str, ranges: dict, seed: int) -> Problem:
-    """Coinsurance and inflation, the two multipliers that sit outside the layer.
+    """Coinsurance and inflation.
 
-    Inflation is the one that catches people: multiplying losses by (1+r) does
-    *not* multiply the payment by (1+r), because the deductible does not inflate
-    with them. E[((1+r)X − d)+] = (1+r)·E[(X − d/(1+r))+].
+    The deductible does not grow with inflation, so E[((1+r)X − d)+] = (1+r)·E[(X − d/(1+r))+].
     """
     rng = np.random.default_rng(seed)
     lam = round(float(rng.uniform(*ranges.get("lam", (0.2, 1.5)))), 2)
@@ -222,7 +195,7 @@ def gen_coinsurance(ask: str, ranges: dict, seed: int) -> Problem:
         )
         steps = [
             f"Next year's loss is {infl}X, so the insurer pays ({infl}X − {d})+.",
-            f"({infl}X − {d})+ = {infl}·(X − {round(d / infl, 4)})+ — the deductible "
+            f"({infl}X − {d})+ = {infl}·(X − {round(d / infl, 4)})+; the deductible "
             f"is divided by the inflation factor, not multiplied.",
             f"E[(X − {round(d / infl, 4)})+] = e^(−{lam}·{round(d / infl, 4)})/{lam} "
             f"= {round(_exp_layer(lam, d / infl), 4)}",

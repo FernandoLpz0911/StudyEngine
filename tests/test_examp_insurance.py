@@ -1,10 +1,4 @@
-"""Answer keys for the loss/payment generators, recomputed independently.
-
-Every key is checked against numerical integration of the payment random variable
-rather than against the closed form the generator used — a test that reuses the
-generator's algebra only proves the algebra was typed twice. Roughly a quarter of
-the SOA sample set is these questions, so a wrong key here is expensive.
-"""
+"""Loss and payment answers, recomputed independently."""
 from __future__ import annotations
 
 import numpy as np
@@ -45,7 +39,7 @@ class TestDeductible:
 
     @pytest.mark.parametrize("seed", SEEDS)
     def test_the_two_halves_reconstruct_the_mean(self, seed):
-        """E[X] = E[min(X,d)] + E[(X-d)+] — the identity the topic rests on."""
+        """E[X] = E[min(X,d)] + E[(X-d)+]: the identity the topic rests on."""
         paid, q = _mc("insurance_deductible", "expected_payment", seed)
         lam, d = q["lam"], q["d"]
         retained = _exp_integral(lambda x: min(x, d), lam)
@@ -135,8 +129,7 @@ class TestPresentation:
         ("insurance_coinsurance", "expected_after_inflation"),
     ])
     def test_every_ask_carries_its_own_worked_solution(self, kind, ask):
-        """ADR-0003: the generator owns its explanation, so the shown solution
-        cannot diverge from the graded answer."""
+        """The last step of the worked solution states the graded answer."""
         p = generate(kind, ask, {}, 3)
         assert len(p.explain) >= 3
         assert str(p.correct_answer) in p.explain[-1]
@@ -147,8 +140,7 @@ class TestPresentation:
         ("insurance_coinsurance", "expected_after_inflation"),
     ])
     def test_the_statement_names_no_method(self, kind, ask):
-        """ADR-0010: bare statements. The question says what is given and what to
-        find; "stop-loss", "layer" and the closed form stay out of it."""
+        """The question must not name the method or show the formula."""
         stmt = generate(kind, ask, {}, 5).statement.lower()
         for banned in ("stop-loss", "e[min", "integral", "survival function", "∫"):
             assert banned not in stmt

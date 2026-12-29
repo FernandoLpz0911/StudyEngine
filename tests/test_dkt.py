@@ -1,4 +1,4 @@
-"""Global DKT: dims, train→checkpoint→predict, and prediction-driven selection."""
+"""Global DKT: dims, train->checkpoint->predict, and prediction-driven selection."""
 import random
 from datetime import UTC, datetime, timedelta
 

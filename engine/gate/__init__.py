@@ -1,7 +1,5 @@
-"""The study gate: a full-screen block held until the day's quota is paid.
+"""The study gate, which blocks the screen until the day's quota is done.
 
-Split so that everything worth testing is testable without a display. `quota` and
-`schedule` are pure decision logic over the database and the clock; `keys` and
-`window` are the desktop-facing half and are the only modules that need PyGObject,
-X11 or GNOME. Importing this package pulls in none of them.
+`quota` and `schedule` decide when, and can be tested without a display. `keys` and `window`
+need GNOME, X11 and PyGObject, so they are not imported here.
 """

@@ -1,17 +1,7 @@
-"""The StudyLoop: one owner for the interleaved study loop and its Turn state.
+"""The study loop used by both the CLI and the API.
 
-The loop that selects, serves, and settles items lived twice — once in the HTTP
-API (one request at a time) and once in the CLI (a straight for-loop). Both
-re-derived the same interleaving, warmup/stall/cooldown pacing, DKT cadence,
-retry-drain, and settlement fold. `StudyLoop` owns all of it (see ADR-0002 and
-`CONTEXT.md` for **StudyLoop** and **Turn**): the CLI drives one Turn per loop
-iteration; the web API drives `next()` on `GET .../next` and `settle()` on
-`POST /answer`, with the `item_id -> item` map living here so the two halves
-resolve across the request round-trip.
-
-Session-local state (index, recent, retry queue, combo streak, best, XP, last
-subject, record tracker, DKT predictions) lives here; the log-wide write path
-stays in `service.settle_answer`. Front ends keep only transport and rendering.
+It picks the next item, handles retries, and keeps the session's state: streak, combo, XP and
+recent answers.
 """
 from __future__ import annotations
 
@@ -36,7 +26,7 @@ from engine.subjects import SUBJECTS
 @dataclass
 class Turn:
     """One served item, awaiting an answer. `mode` is the selection mode that
-    produced it (``None`` for a retry) — front ends use it for framing only."""
+    produced it (``None`` for a retry): front ends use it for framing only."""
     item_id: int
     item: StudyItem
     mode: str | None = None
@@ -79,16 +69,10 @@ class StudyLoop:
 
     @classmethod
     def rebuild(cls, session_id: int) -> StudyLoop | None:
-        """Restore a live session from the DB after a server restart.
-
-        Replays the logged results through the *same* session-local fold used
-        live (`_fold_result`), so the rebuilt streak/best/XP can never diverge
-        from the incremental path. The served-but-unanswered item is the only
-        thing lost. Rebuilt sessions are open-ended (only the web API rebuilds).
-        """
+        """Rebuild a session from the database after a server restart by replaying its answers."""
         row = dao.get_session(session_id)
         if row is None or row["ended_at"]:
-            return None  # never resurrect a finished session — the client starts fresh
+            return None  # never resurrect a finished session; the client starts fresh
         loop = cls(session_id, row["subject"], n=None)
         for r in dao.session_results(session_id):
             loop._fold_result(
@@ -100,13 +84,7 @@ class StudyLoop:
         return loop
 
     def _init_live_state(self) -> None:
-        """State every live session needs, fresh or rebuilt.
-
-        Missed concepts from earlier sessions are still owed a re-test — front-load
-        them so an abandoned tab never loses the errorful retry. A single-subject
-        session only front-loads its own subject's debts. Record baselines snapshot
-        once here and advance in Python per answer, instead of re-scanning the log.
-        """
+        """Set up the state every session needs, new or rebuilt."""
         if self.scope == "global":
             pending = dao.pending_retries()
         else:
@@ -145,12 +123,7 @@ class StudyLoop:
         return self._serve(selection.concept, selection.reason, mode=self._mode)
 
     def _drill(self) -> policy.Selection | None:
-        """An extra rep when the day is out of items but the gate is still shut.
-
-        Only the gated subject drills, and only while its quota is unpaid: a drill
-        exists to keep the day's quota payable, and an ungated session that runs
-        out of material has simply finished (ADR-0008).
-        """
+        """An extra review when nothing is due but the gate's quota is not met yet."""
         from engine import config
         from engine.gate import quota
         if self.scope != config.GATE_SUBJECT or quota.status().is_open:
@@ -182,17 +155,7 @@ class StudyLoop:
     def settle(
         self, item_id: int, raw_answer: str, elapsed_ms: int, aided: bool = False
     ) -> AnswerOutcome:
-        """Grade and settle one answer, folding the session-local delta.
-
-        The log-wide Settle (log, FSRS, quests, retry debt, record detection) lives
-        in `service.settle_answer`; here we add the session-local framing — the
-        in-session retry re-append, recent list, combo streak, best, and XP.
-
-        `aided` means the learner opened the explanation on a bare item. It costs
-        the XP and the combo for that answer: those are the currencies that stand
-        for unaided performance, and leaving them intact would make opening the
-        explanation free at the moment it is most tempting.
-        """
+        """Grade and save one answer, and update the session."""
         item = self.items[item_id]
         res = service.settle_answer(
             item_id, item, raw_answer, elapsed_ms, self.tracker, aided=aided
@@ -202,10 +165,7 @@ class StudyLoop:
         exam_weight = concept.exam_weight if concept else 1
         prev_streak = self.streak
         if not res.correct and item.reason != "retry":
-            # Repair the foundation before re-testing the roof: a miss caused by a
-            # weaker prerequisite is not fixed by another attempt at the concept
-            # that exposed it (ADR-0013). The prereq goes first in the queue, the
-            # concept itself still follows.
+            # If a weaker prerequisite caused the miss, it is asked before the concept itself.
             repair = policy.prereq_repair(concept) if concept else None
             if repair is not None:
                 self.retry_queue.append((repair.id, self.index + 1))
@@ -241,14 +201,9 @@ class StudyLoop:
         subject: str,
         aided: bool = False,
     ) -> None:
-        """The session-local reduction of one result — the single fold shared by
-        the live `settle` path and the `rebuild` replay.
+        """Update the session's counters from one result.
 
-        An aided answer folds as a non-success. Streak, XP and the pacing window
-        all stand for *unaided* performance, and a correct answer given with the
-        explanation open demonstrated none of it — which is the whole reason the
-        confirmation exists. `aided` is replayed from the log so a rebuilt session
-        cannot fold differently from the live one (ADR-0002).
+        Used when answering and when rebuilding.
         """
         earned = correct and not aided
         self.recent.append(earned)

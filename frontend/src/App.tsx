@@ -10,7 +10,7 @@ import "./App.css";
 
 type Tab = "study" | "dashboard" | "map" | "dists" | "settings";
 
-/** The desktop gate loads the same bundle with ?gate=1 — study only, no navigation. */
+/** The desktop gate loads the same app with ?gate=1, without the navigation. */
 const GATE_MODE = new URLSearchParams(window.location.search).get("gate") === "1";
 
 export default function App() {
@@ -26,7 +26,7 @@ function FullApp() {
     ["dashboard", "Dashboard"],
     ["map", "Knowledge Map"],
     ["dists", "Distributions"],
-    ["settings", "⚙"],
+    ["settings", "Settings"],
   ];
 
   const study = (scope: string) => {

@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { api } from "../api";
 import type { Progress, SubjectAscent, SubjectProgress } from "../types";
 
-/** Foggy gray at 0 mastery → bright green at 1 — the "unfogging" effect. */
+/** Gray at 0 mastery, bright green at 1. */
 function nodeColor(mastery: number): string {
   const lightness = 22 + Math.round(mastery * 53);
   const saturation = Math.round(mastery * 70);
@@ -25,9 +25,7 @@ export default function KnowledgeMap({ onStudy }: { onStudy: (scope: string) => 
   useEffect(() => {
     api.progress().then(setP).catch(() => {});
   }, []);
-  // The hero is Ascent, not mastery: mastery reads unaided evidence only, so a
-  // week of legitimate guided work leaves it flat. Ascent is the number that
-  // moves when you are being taught, which is what this surface is for.
+  // The main number is ascent, because it also counts guided work.
   useEffect(() => {
     if (!p) return;
     Promise.all(p.subjects.map((s) => api.ascent(s.subject).catch(() => null)))
@@ -52,7 +50,7 @@ export default function KnowledgeMap({ onStudy }: { onStudy: (scope: string) => 
     <div className="map">
       <section className="unfog-hero">
         <div className="unfog-pct">{Math.round(climbed * 100)}%</div>
-        <div className="unfog-label">climbed — how much you can do with less help</div>
+        <div className="unfog-label">climbed: how much you can do with less help</div>
         <div className="bar">
           <div
             className="bar-fill"
@@ -60,12 +58,12 @@ export default function KnowledgeMap({ onStudy }: { onStudy: (scope: string) => 
           />
         </div>
         <div className="unfog-stats muted small">
-          📘 {atStudy} being taught · 🪜 {atPaired} guided · ✍️ {atSolo} unaided ·{" "}
-          🟢 {mastered}/{total} mastered
+          {atStudy} being taught · {atPaired} guided · {atSolo} unaided ·{" "}
+          {mastered}/{total} mastered
         </div>
       </section>
       <p className="muted">
-        Each node is a concept — it brightens with unaided mastery and dims as that fades. The bar above tracks something different: how far up the teaching ladder you have climbed.
+        Each node is a concept. It gets brighter as you master it and fades as you forget. The bar above also counts guided work.
       </p>
       {Object.keys(byDomain).sort().map((domain) => (
         <section key={domain}>
@@ -81,7 +79,7 @@ export default function KnowledgeMap({ onStudy }: { onStudy: (scope: string) => 
                   <span
                     key={c.id}
                     className={c.due ? "node due" : "node"}
-                    title={`${c.name} — ${Math.round(c.mastery * 100)}%${c.due ? " · due" : ""}`}
+                    title={`${c.name}: ${Math.round(c.mastery * 100)}%${c.due ? " · due" : ""}`}
                     style={{ background: nodeColor(c.displayed) }}
                   />
                 ))}

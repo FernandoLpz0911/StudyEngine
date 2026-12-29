@@ -12,7 +12,7 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
   </React.StrictMode>,
 );
 
-// PWA shell: production only, so Vite dev reloads aren't fought by the cache.
+// Only in production, so the cache does not get in the way during development.
 if ("serviceWorker" in navigator && import.meta.env.PROD) {
   window.addEventListener("load", () => {
     navigator.serviceWorker.register("/sw.js").catch(() => {});

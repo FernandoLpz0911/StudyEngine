@@ -1,9 +1,4 @@
-"""CS 480 normalization generators — closed-form answers from the FD engine.
-
-Each problem builds a small random schema R(A,B,C,D) with functional dependencies,
-then asks a question whose numeric answer is computed by engine.subjects.databases.fd
-(the same code the worked solution uses).
-"""
+"""CS 480 normalization problems, with answers from the algorithms in fd.py."""
 from __future__ import annotations
 
 from itertools import combinations
@@ -125,7 +120,7 @@ def gen_bcnf_check(ask: str, params: dict, seed: int) -> Problem:
 
 @register("prime_attributes")
 def gen_prime_attributes(ask: str, params: dict, seed: int) -> Problem:
-    """Count prime attributes — those appearing in at least one candidate key."""
+    """Count prime attributes: those appearing in at least one candidate key."""
     rng = np.random.default_rng(seed)
     all_attrs, fds = _random_schema(rng)
     keys = fd.candidate_keys(all_attrs, fds)
@@ -143,7 +138,7 @@ def gen_prime_attributes(ask: str, params: dict, seed: int) -> Problem:
         explain=[
             "A prime attribute belongs to at least one candidate key.",
             f"Candidate keys: {', '.join(_braced(k) for k in keys) or 'none'}.",
-            f"Prime attributes: {_braced(frozenset(prime))} — {answer} of them.",
+            f"Prime attributes: {_braced(frozenset(prime))}; {answer} of them.",
         ],
     )
 
@@ -162,7 +157,7 @@ def gen_superkey_count(ask: str, params: dict, seed: int) -> Problem:
     listed = ", ".join(_braced(s) for s in chosen)
     statement = (
         f"Relation R(A, B, C, D) with functional dependencies: {fd.render_fds(fds)}. "
-        f"Of these attribute sets — {listed} — how many are superkeys?"
+        f"Of these attribute sets, {listed}, how many are superkeys?"
     )
     return Problem(
         "superkey_count", "count", statement, float(answer),

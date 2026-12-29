@@ -1,9 +1,4 @@
-"""Objective grading: check an answer, then derive the FSRS grade from data only.
-
-No self-rating is involved anywhere. Correctness comes from comparing the answer
-to a computed key; the four-level FSRS grade is a pure function of correctness and
-response time.
-"""
+"""Checks an answer, then works out the FSRS grade from correctness and response time."""
 from __future__ import annotations
 
 from engine.config import GRADE_FAST_MS, GRADE_SLOW_MS
@@ -25,12 +20,7 @@ def derive_grade(
     fast_ms: int = GRADE_FAST_MS,
     slow_ms: int = GRADE_SLOW_MS,
 ) -> int:
-    """Map objective signals to an FSRS rating (1 Again, 2 Hard, 3 Good, 4 Easy).
-
-    Wrong → Again. Right and quick → Easy; right and slow → Hard; otherwise Good.
-    Response time is measured, never reported by the learner, so grading stays
-    purely data-based.
-    """
+    """Turn correctness and time into an FSRS rating (1 Again, 2 Hard, 3 Good, 4 Easy)."""
     if not is_correct:
         return 1
     if elapsed_ms > 0 and elapsed_ms <= fast_ms:

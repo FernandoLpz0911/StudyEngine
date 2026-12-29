@@ -1,8 +1,6 @@
-"""Variable-reward feedback for the study loop (text only).
+"""Text rewards for the study loop.
 
-Unpredictable praise is more motivating than the same line every time, so a
-correct answer earns an occasional varied note plus a streak milestone — a
-variable-ratio schedule rather than constant reinforcement.
+A correct answer sometimes gets a varied note, and streak milestones get their own.
 """
 from __future__ import annotations
 
@@ -14,7 +12,7 @@ PRAISE = [
     "Nice.",
     "Clean.",
     "Locked in.",
-    "Sharp — that one's sticking.",
+    "Sharp: that one's sticking.",
     "Smooth.",
     "That's the pattern.",
 ]
@@ -27,21 +25,19 @@ def reward_message(correct: bool, streak: int, rng: np.random.Generator) -> str:
     if not correct:
         return ""
     if streak and streak % STREAK_MILESTONE == 0:
-        return f"🔥 {streak} correct in a row!"
+        return f"{streak} correct in a row!"
     if rng.random() < PRAISE_PROBABILITY:
         return str(rng.choice(PRAISE))
     return ""
 
 
-# Escalating in-session combo tiers (lowest threshold first). A live, named ramp
-# turns a run of correct answers into rising tension toward the next tier — the
-# slot-machine "almost there" pull, but earned only by genuine recall.
+# Combo tiers within a session, lowest first.
 COMBO_TIERS: list[tuple[int, str]] = [
-    (3, "🔥 Warm"),
-    (5, "🔥🔥 Hot"),
-    (8, "⚡ On fire"),
-    (12, "💎 Unstoppable"),
-    (20, "🌟 Godmode"),
+    (3, "Warm"),
+    (5, "Hot"),
+    (8, "On fire"),
+    (12, "Unstoppable"),
+    (20, "Godmode"),
 ]
 
 
@@ -56,12 +52,10 @@ def combo_label(streak: int) -> str:
 
 @dataclass
 class RecordTracker:
-    """Live personal-best detection with a log-wide record run.
+    """Watches for new personal bests during a session.
 
-    Unlike the session combo streak, ``run`` counts consecutive correct answers
-    across session boundaries (see docs/adr/0001) so a run that spans a restart
-    can still set the longest-run record. Baselines advance in place as records
-    are set, so each record fires once at its crossing.
+    `run` counts correct answers in a row across sessions, unlike the combo, so a run that spans
+    a restart can still set the record. Each record fires once.
     """
 
     fastest_ms: int | None
@@ -72,7 +66,7 @@ class RecordTracker:
 
     @classmethod
     def snapshot(cls) -> RecordTracker:
-        """Build from the interaction log — baselines plus the trailing run."""
+        """Build from the interaction log: baselines plus the trailing run."""
         from engine.db import dao
         return cls._from_baselines(dao.record_baselines())
 
@@ -87,11 +81,9 @@ class RecordTracker:
         )
 
     def refresh(self) -> None:
-        """Re-snapshot when the local day has rolled over mid-session.
+        """Reload the personal bests if the day has changed since they were read.
 
-        A session left open past midnight would otherwise keep yesterday's
-        best_day (which excluded yesterday) and fire a spurious daily record.
-        The live run carries over — a correct streak isn't broken by midnight.
+        The current run carries over.
         """
         from engine.db import dao
         today = dao._local_today().isoformat()
@@ -108,19 +100,19 @@ class RecordTracker:
     ) -> list[str]:
         records: list[str] = []
         if correct and elapsed_ms > 0 and self.fastest_ms and elapsed_ms < self.fastest_ms:
-            records.append(f"⚡ New record: fastest correct — {elapsed_ms / 1000:.1f}s")
+            records.append(f"New record: fastest correct, {elapsed_ms / 1000:.1f}s")
             self.fastest_ms = elapsed_ms  # only a strictly faster answer refires
         if correct:
             self.run += 1
             # Fire once at the crossing; a longer peak is banked when the run ends.
             if self.longest_run >= 3 and self.run == self.longest_run + 1:
-                records.append(f"🏅 New record: longest run — ×{self.run}")
+                records.append(f"New record: longest run, ×{self.run}")
         else:
             self.longest_run = max(self.longest_run, self.run)  # bank the peak
             self.run = 0
         if self.best_day >= 5 and answered_today_before == self.best_day:
             records.append(
-                f"📈 New record: biggest day — {answered_today_before + 1} answered"
+                f"New record: biggest day, {answered_today_before + 1} answered"
             )
         return records
 
@@ -129,16 +121,16 @@ COMBO_BREAK_MIN = 3
 
 
 def combo_break_message(prev_streak: int, best_streak: int) -> str:
-    """Near-miss framing when a run ends — names what was lost so the re-chase
+    """Near-miss framing when a run ends: names what was lost so the re-chase
     starts immediately ("" below the noise threshold)."""
     if prev_streak < COMBO_BREAK_MIN:
         return ""
     tail = f" · best this session ×{best_streak}" if best_streak > prev_streak else ""
-    return f"💔 combo ended at ×{prev_streak}{tail}"
+    return f"combo ended at ×{prev_streak}{tail}"
 
 
 # Triangular XP curve: advancing from level L to L+1 costs LEVEL_STEP × (L+1), so
-# early levels arrive fast (momentum) and later ones stretch (long-term goal).
+# early levels come quickly and later ones take longer.
 LEVEL_STEP = 100
 
 

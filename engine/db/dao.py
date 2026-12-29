@@ -1,4 +1,4 @@
-"""Data-access layer — all SQLite reads/writes go through here."""
+"""Data-access layer: all SQLite reads/writes go through here."""
 from __future__ import annotations
 
 import json
@@ -54,12 +54,10 @@ def _row_to_concept(row, prereqs: list[str]) -> Concept:
 
 
 def drills_today(subject: str, today: date | None = None) -> dict[str, int]:
-    """How many drills each concept has already taken on the current local day.
+    """How many drills each concept has had today.
 
-    A correct drill deliberately leaves card state alone, so mastery does not move
-    and "the weakest concept" would otherwise be the same concept all day — the
-    day's top-up would become one concept massed twenty times. Rotating on this
-    count spreads drills over the weakest concepts instead (ADR-0008).
+    A correct drill does not change mastery, so without this count the same weakest concept
+    would be drilled all day.
     """
     start, end = local_day_bounds(today or _local_today())
     with get_connection() as conn:
@@ -76,17 +74,8 @@ def drills_today(subject: str, today: date | None = None) -> dict[str, int]:
 
 
 def recent_accuracy(subject: str, window: int) -> float | None:
-    """Fraction correct over the subject's last `window` settled answers.
-
-    Whether the learner is running ahead of the plan, measured across the subject
-    rather than per concept: the question is how the studying is going overall,
-    not whether one card happens to be easy.
-
-    Solo attempts only, for the same reason as `get_concept_accuracy`: this number
-    both opens the frontier past its deadline and closes it under the accuracy
-    floor, and scaffolded answers would push it in the wrong direction on both.
-    Guessing-corrected for the same reason too — an uncorrected 40% over a
-    multiple-choice history is really about 20%.
+    """Fraction correct over the subject's last `window` unaided answers, corrected for
+    guessing. Decides whether new concepts open early or stop.
     """
     with get_connection() as conn:
         rows = conn.execute(
@@ -103,10 +92,9 @@ def recent_accuracy(subject: str, window: int) -> float | None:
 
 
 def count_unseen_concepts(subject: str) -> int:
-    """Concepts in a subject never yet served — the coverage backlog.
+    """Concepts in a subject that have never been served.
 
-    One aggregate rather than a card-state read per concept: the intro quota is
-    recomputed on every item served, so it must not cost a query per concept.
+    One query for the whole subject, because the quota is recomputed for every item.
     """
     with get_connection() as conn:
         row = conn.execute(
@@ -173,7 +161,7 @@ def get_session(session_id: int) -> dict | None:
 
 
 def session_results(session_id: int) -> list[dict]:
-    """Graded answers of one session in order — enough to rebuild its live state."""
+    """Graded answers of one session in order; enough to rebuild its live state."""
     with get_connection() as conn:
         rows = conn.execute(
             "SELECT i.is_correct, i.grade, COALESCE(c.exam_weight, 1) AS exam_weight, "
@@ -186,7 +174,7 @@ def session_results(session_id: int) -> list[dict]:
 
 
 def count_shown(session_id: int) -> int:
-    """Items served in a session (answered or not) — restores the serving index."""
+    """Items served in a session (answered or not); restores the serving index."""
     with get_connection() as conn:
         row = conn.execute(
             "SELECT COUNT(*) AS n FROM interaction WHERE session_id = ?",
@@ -196,9 +184,7 @@ def count_shown(session_id: int) -> int:
 
 
 def close_session(session_id: int) -> None:
-    # Idempotent: only the first close stamps ended_at, so re-closing (a CLI
-    # double-close, or the web done-path after the DB row is already ended)
-    # can't overwrite the original end time.
+    # Only the first close sets ended_at, so closing twice keeps the original end time.
     now = datetime.now(UTC).isoformat()
     with get_connection() as conn:
         conn.execute(
@@ -219,20 +205,11 @@ def log_shown(
     stage: str = "solo",
     choices_n: int = 0,
 ) -> int:
-    """Record that a problem/card was served. Returns the interaction id.
+    """Record that an item was served and return the interaction id.
 
-    `reason` is why the item was chosen (new / review / retry / drill). It is
-    persisted because one of those values changes what the answer means: a drill
-    is an off-schedule attempt, so it must be kept out of the FSRS weight fit
-    (ADR-0008).
-
-    `stage` is how much help the item came with (ADR-0013). It is persisted for
-    the same reason: a scaffolded answer is not evidence of unaided skill, so
-    every accuracy read filters on it.
-
-    `choices_n` is how many options were offered, 0 for free response (ADR-0014).
-    Persisted because it sets how much of a correct answer could have been luck,
-    which is what the guessing correction needs to undo.
+    `reason` is new, review, retry or drill; drills are left out of the FSRS fit. `stage` is how
+    much help was shown. `choices_n` is the number of options (0 for free response), used to
+    correct for guessing.
     """
     now = datetime.now(UTC).isoformat()
     with get_connection() as conn:
@@ -260,14 +237,8 @@ def log_answered(
 ) -> None:
     """Record the answer.
 
-    `dont_know` is stored in its own column rather than inferred from a null
-    answer: a blank submission and a deliberate "I don't know" look identical in
-    `user_answer`, and only one of them is evidence.
-
-    `aided` means the explanation was opened before answering. Without it a bare
-    item solved with the theory on screen is logged as unaided evidence, which is
-    the same lie as counting a worked example — just one the learner tells rather
-    than the system.
+    `dont_know` has its own column because a blank answer and "I don't know" look the same in
+    `user_answer`. `aided` means the explanation was opened before answering.
     """
     now = datetime.now(UTC).isoformat()
     with get_connection() as conn:
@@ -291,34 +262,20 @@ def log_answered(
         )
 
 
-#: What makes an attempt count toward readiness: served bare *and* answered without
-#: opening the explanation (ADR-0014). Written once and reused, because the failure
-#: mode here is a read that filters one condition and forgets the other — which is
-#: precisely how scaffolded retention survived the first pass at this.
+#: What counts toward readiness: a bare item answered without opening the explanation.
 MEASURED = "stage = 'solo' AND aided = 0"
 
-#: The rung an attempt actually happened at. A bare item answered with the
-#: explanation open was not a bare attempt, so it is read as a guided one — which
-#: is what keeps it out of readiness while still crediting it toward ascent. The
-#: served stage stays in the log untouched; only the *reading* moves.
+#: The stage an answer really happened at. A bare item answered with the explanation open counts
+#: as a guided one.
 EFFECTIVE_STAGE = "CASE WHEN aided = 1 THEN 'paired' ELSE stage END"
 
 
 def deguess(rows: list) -> float | None:
-    """Unaided skill behind a set of graded answers, with luck backed out.
+    """Skill behind a set of graded answers, with lucky guesses removed.
 
-    An answer chosen from `choices_n` options is right with probability 1/n while
-    knowing nothing, so an observed *rate* over such answers overstates skill by
-    the guessing floor. `(observed - ḡ) / (1 - ḡ)` inverts that, where ḡ is the
-    mean guess probability across the very answers being measured.
-
-    Self-retiring by construction: free response carries ḡ = 0, so the correction
-    shrinks to nothing as real answers replace the multiple-choice history — no
-    flag day, and no second number to keep in step (ADR-0014).
-
-    A population correction applied to a small sample is an estimate, but it
-    replaces a *known-biased* estimate rather than a neutral one: leaving it out
-    asserts the guessing floor is zero, which is the one value it certainly is not.
+    With n options a guess is right 1/n of the time. If g is the average guess chance over these
+    answers, the corrected rate is (observed - g) / (1 - g). For free response g is 0 and
+    nothing changes.
     """
     if not rows:
         return None
@@ -335,17 +292,9 @@ def deguess(rows: list) -> float | None:
 
 
 def get_concept_accuracy(concept_id: str, window: int = 10) -> float | None:
-    """Recent unaided skill for a concept, over its last `window` solo items.
+    """Unaided skill for a concept over its last `window` solo answers, corrected for guessing.
 
-    Solo attempts only (ADR-0013). A study trial is the worked solution being read
-    back, and a paired attempt came after seeing that solution worked through on a
-    sibling problem; counting either would report the learner's ability to copy.
-    This number feeds mastery, drill targeting, and the projected exam score, so
-    inflating it here would inflate every readiness signal at once.
-
-    Corrected for guessing (ADR-0014), because the historical log is entirely
-    four-option multiple choice and an uncorrected rate over it credits a quarter
-    of the wrong answers as knowledge.
+    Study and paired attempts are left out because the solution had just been shown.
     """
     with get_connection() as conn:
         rows = conn.execute(
@@ -360,12 +309,10 @@ def get_concept_accuracy(concept_id: str, window: int = 10) -> float | None:
 
 
 def stage_accuracy(concept_id: str, stage: str, window: int) -> float | None:
-    """Skill at one rung of the ladder — what promotion off that rung is judged on.
+    """Skill at one stage, used to decide promotion from it.
 
-    Promotion cannot wait on solo accuracy, because a concept held at `paired`
-    never produces a solo attempt, so the bar would be measured from evidence the
-    stage itself prevents. Measuring at the *current* rung makes promotion and
-    demotion the same comparison (ADR-0014).
+    Solo accuracy cannot be used here, since a concept held at `paired` never gets a solo
+    attempt.
     """
     with get_connection() as conn:
         rows = conn.execute(
@@ -381,12 +328,9 @@ def stage_accuracy(concept_id: str, stage: str, window: int) -> float | None:
 
 
 def recent_attempts(concept_id: str, window: int) -> list[tuple[str, bool, bool]]:
-    """The concept's last `window` attempts as (stage, correct, dont_know), newest
-    first. The evidence `teaching.stage_for` derives a concept's stage from,
-    returned as plain tuples so the teaching rules stay free of any database type.
+    """The concept's last `window` attempts as (stage, correct, dont_know), newest first.
 
-    The stage reported is the *effective* one, so an aided answer to a bare item
-    cannot be mistaken for unaided evidence by the rules that promote and demote.
+    An aided answer to a bare item is reported as a guided one.
     """
     with get_connection() as conn:
         rows = conn.execute(
@@ -407,10 +351,7 @@ def recent_attempts(concept_id: str, window: int) -> list[tuple[str, bool, bool]
 def solo_reps(concept_id: str) -> int:
     """How many unaided attempts a concept has had.
 
-    The rep-confidence term in mastery asks "how much evidence is there", and a
-    guided rep is evidence of exposure, not of skill. Counting it would let a
-    concept read as well-evidenced while nothing unaided had been shown — which is
-    how mastery's third factor stayed scaffolded after its first two were fixed.
+    Guided attempts show exposure, not skill, so they do not count.
     """
     with get_connection() as conn:
         row = conn.execute(
@@ -422,12 +363,9 @@ def solo_reps(concept_id: str) -> int:
 
 
 def last_solo_review(concept_id: str) -> datetime | None:
-    """When the concept was last answered unaided, or None if it never was.
+    """When the concept was last answered unaided, or None.
 
-    Readiness decays from *this*, not from the last review of any kind. FSRS is
-    right to reset its clock on a guided review — the card was seen — but nothing
-    about unaided recall was demonstrated, so crediting it would let a run of
-    worked examples walk the projected score up on its own.
+    Readiness decays from this date, not from the last review of any kind.
     """
     with get_connection() as conn:
         row = conn.execute(
@@ -441,10 +379,9 @@ def last_solo_review(concept_id: str) -> datetime | None:
 
 
 def stage_times(subject: str) -> dict[str, dict[str, list[float]]]:
-    """Per-concept elapsed seconds, split into scaffolded and unaided attempts.
+    """Elapsed seconds per concept, split into guided and unaided attempts.
 
-    Feeds the slog report only (ADR-0014) — never the schedule. Clamped by the
-    same ceiling the grader uses, so one abandoned tab cannot define a median.
+    Only used by the slog report. Long answers are clamped like in grading.
     """
     from engine.config import MAX_ANSWER_MS
 
@@ -524,11 +461,9 @@ def create_user_card(
     distractors: list[str],
     theory_md: str | None = None,
 ) -> str:
-    """Insert a learner-authored recall card; returns its concept id.
+    """Add a recall card written by the learner and return its concept id.
 
-    User cards live in the same concept table (id prefixed "user.") so the
-    scheduler, grading, and analytics treat them like seeded content. Seed
-    reloads use INSERT OR REPLACE by id and never touch this prefix.
+    User cards share the concept table with ids starting "user.", which reseeding never touches.
     """
     now_ms = int(datetime.now(UTC).timestamp() * 1000)
     concept_id = f"{USER_CARD_PREFIX}{subject}.{now_ms}"
@@ -586,10 +521,7 @@ def delete_user_card(concept_id: str) -> bool:
 
 
 def suspend_concept(concept_id: str) -> None:
-    """'I know this / stop showing it' — out of rotation until resumed.
-
-    A suspended concept owes nothing, so any pending re-test goes with it.
-    """
+    """Hide a concept until it is resumed. Any pending re-test is dropped."""
     now = datetime.now(UTC).isoformat()
     with get_connection() as conn:
         conn.execute(
@@ -601,11 +533,7 @@ def suspend_concept(concept_id: str) -> None:
 
 
 def bury_concept(concept_id: str) -> None:
-    """'Not today' — hidden until the next local day, then back automatically.
-
-    A no-op on a suspended concept: burying must not silently demote an
-    indefinite 'I know this' into a one-day hide.
-    """
+    """Hide a concept until tomorrow. Does nothing if it is already suspended."""
     now = datetime.now(UTC).isoformat()
     until = (_local_today() + timedelta(days=1)).isoformat()
     with get_connection() as conn:
@@ -630,10 +558,9 @@ def resume_concept(concept_id: str) -> None:
 
 
 def suspended_concept_ids() -> set[str]:
-    """Only the indefinitely suspended ('I know this') concepts — not buried ones.
+    """Concepts suspended with "I know this", not counting buried ones.
 
-    Suspension implies mastery, so these count as introduced prerequisites; a
-    one-day bury implies nothing and must not unlock dependents.
+    They count as known prerequisites.
     """
     with get_connection() as conn:
         rows = conn.execute(
@@ -715,11 +642,9 @@ def pending_retries() -> list[str]:
 def record_reflection(
     interaction_id: int, concept_id: str, step_index: int | None
 ) -> None:
-    """Store which worked-solution step the learner says they first went wrong at.
+    """Store which solution step the learner says they went wrong at.
 
-    `step_index` is None for an explicit "not sure", which is deliberately stored
-    rather than discarded: not being able to locate the break is itself the most
-    useful thing the concept can report about how well it is understood.
+    None means "not sure", which is kept too.
     """
     with get_connection() as conn:
         conn.execute(
@@ -730,12 +655,7 @@ def record_reflection(
 
 
 def step_breakdown(concept_id: str) -> dict[str, int]:
-    """How often each solution step was named as the break, plus "not sure".
-
-    The one signal the log never carried: *where* a concept fails, as opposed to
-    that it failed. A concept whose misses cluster on one step needs that step
-    taught; one whose misses scatter needs the whole concept re-taught.
-    """
+    """How often each solution step was named as the one that went wrong, plus "not sure"."""
     with get_connection() as conn:
         rows = conn.execute(
             "SELECT step_index, COUNT(*) AS n FROM reflection "
@@ -751,11 +671,9 @@ def step_breakdown(concept_id: str) -> dict[str, int]:
 def count_new_concepts_today(
     today: date | None = None, subject: str | None = None
 ) -> int:
-    """Concepts first shown on the current local day (drives the new-per-day cap).
+    """Concepts first shown today, for the daily cap on new ones.
 
-    The unscoped count is the cap's own denominator — the flood it guards against
-    is global. Scoping to a subject answers a different question: how much of that
-    subject's coverage deadline today has already paid (see `analytics.pace`).
+    Pass a subject to count only that subject's.
     """
     start, end = local_day_bounds(today or _local_today())
     where = "" if subject is None else "WHERE subject = ?"
@@ -789,12 +707,7 @@ def count_answered_interactions() -> int:
 
 
 def total_xp() -> int:
-    """Lifetime XP: every correct retrieval scores its FSRS grade × exam weight.
-
-    Ties progression to *spaced retrieval value*, not time-on-app — a fast, hard,
-    high-weight concept recalled correctly is worth more than an easy repeat, and a
-    wrong answer scores nothing. Keeps the addictive number aligned with learning.
-    """
+    """Lifetime XP: each correct answer scores its FSRS grade times the concept's exam weight."""
     with get_connection() as conn:
         row = conn.execute(
             """
@@ -807,11 +720,10 @@ def total_xp() -> int:
 
 
 def _answered_days() -> list[date]:
-    """Distinct local dates on which any item was answered, most recent first.
+    """Dates on which anything was answered, most recent first.
 
-    Grouped in Python rather than SQL: this spans the whole history, so each
-    timestamp needs the UTC offset that was in force *for it*, which a single
-    SQLite modifier cannot express across a DST change.
+    Grouped in Python because the UTC offset changes with daylight saving and SQLite can only
+    apply one fixed offset.
     """
     with get_connection() as conn:
         rows = conn.execute(
@@ -859,18 +771,10 @@ def study_zone() -> ZoneInfo:
 
 
 def local_day(when: datetime | str) -> date:
-    """The learner's study day for a stored UTC timestamp.
+    """The study day a stored UTC timestamp belongs to.
 
-    Timestamps are written as UTC; which *day* they belong to is a question about
-    the learner's wall clock, and the answer shifts with DST. Converting through a
-    real zone means an answer at 23:30 in Chicago counts for that day whether the
-    UTC offset happens to be 5 or 6 hours.
-
-    The day then runs from `DAY_ROLLOVER_HOUR`, so a 1am answer is bucketed into
-    the day before — the streak this backs must not break because a session ran
-    past midnight, and the best-day record must not split one sitting in two.
-    Takes a stored UTC instant; `study_today` is the same rule applied to a
-    wall-clock time already in the learner's zone.
+    Uses the learner's time zone, and the day starts at `DAY_ROLLOVER_HOUR`, so a 1am answer
+    counts for the day before.
     """
     from engine.config import DAY_ROLLOVER_HOUR
     if isinstance(when, str):
@@ -882,20 +786,17 @@ def local_day(when: datetime | str) -> date:
 
 
 def local_day_bounds(day: date) -> tuple[str, str]:
-    """The UTC half-open interval [start, end) covering one local day.
+    """The UTC interval [start, end) covering one local day.
 
-    Used instead of SQLite's `date(ts, '+N hours')`: SQLite has no timezone
-    database, so a modifier can only ever express one fixed offset and is an hour
-    wrong for half the year. Comparing stored UTC timestamps against precomputed
-    UTC bounds is exact, and uses the index on `answered_at`.
+    SQLite has no time zone database, so a fixed offset would be an hour wrong for half the
+    year. This also uses the index on `answered_at`.
     """
     from engine.config import DAY_ROLLOVER_HOUR
     zone = study_zone()
     rollover = time(hour=DAY_ROLLOVER_HOUR)
     start = datetime.combine(day, rollover, tzinfo=zone)
-    # Built from the next calendar date rather than start + 24h: across a DST
-    # boundary a fixed 24 hours lands an hour either side of the rollover, which
-    # would leave a gap or an overlap between consecutive days.
+    # Built from the next calendar date, not start + 24h, because days are 23 or 25 hours long
+    # when the clocks change.
     end = datetime.combine(day + timedelta(days=1), rollover, tzinfo=zone)
     return start.astimezone(UTC).isoformat(), end.astimezone(UTC).isoformat()
 
@@ -906,14 +807,9 @@ def local_now() -> datetime:
 
 
 def study_today(now: datetime | None = None) -> date:
-    """The study day the learner is currently in.
+    """The current study day.
 
-    The day turns over at `DAY_ROLLOVER_HOUR`, not midnight, so everything that
-    means "today" — streak, daily goal, quests, new-per-day cap, records, the
-    gate's quota — belongs to the day the learner is still awake in. Answering at
-    1am finishes the previous day rather than silently starting a fresh one, which
-    at midnight would break a streak mid-session, pay the gate for a day not yet
-    lived, and split one sitting across two days of statistics.
+    It starts at `DAY_ROLLOVER_HOUR`, so studying past midnight still counts for the day before.
     """
     from engine.config import DAY_ROLLOVER_HOUR
     return ((now or local_now()) - timedelta(hours=DAY_ROLLOVER_HOUR)).date()
@@ -924,12 +820,10 @@ def _local_today() -> date:
 
 
 def daily_streak(today: date | None = None) -> int:
-    """Consecutive study days ending today, with earned freezes bridging slips.
+    """Consecutive study days ending today.
 
-    Loss aversion: a visible streak the learner won't want to break is the single
-    strongest pull back into the app, and it enforces the daily cadence FSRS needs.
-    One freeze is earned per STREAK_FREEZE_EARN_DAYS studied days; each silently
-    bridges a single missed day so one slip never resets the chain.
+    One freeze is earned per STREAK_FREEZE_EARN_DAYS studied days, and each covers one missed
+    day.
     """
     from engine.config import STREAK_FREEZE_EARN_DAYS
     today = today or _local_today()
@@ -938,7 +832,7 @@ def daily_streak(today: date | None = None) -> int:
         return 0
     bridges = len(days) // STREAK_FREEZE_EARN_DAYS
     cursor = today
-    if cursor not in days:  # current day still in progress — don't penalise it
+    if cursor not in days:  # current day still in progress; don't penalise it
         cursor -= timedelta(days=1)
     streak = 0
     while True:
@@ -953,7 +847,7 @@ def daily_streak(today: date | None = None) -> int:
 
 
 def freeze_status() -> dict:
-    """Earned / consumed streak freezes — surfaced so the safety net is visible."""
+    """Earned / consumed streak freezes: surfaced so the safety net is visible."""
     from engine.config import STREAK_FREEZE_EARN_DAYS
     earned = len(_answered_days()) // STREAK_FREEZE_EARN_DAYS
     return {"earned": earned, "earn_days": STREAK_FREEZE_EARN_DAYS}
@@ -977,17 +871,10 @@ def count_answered_today(today: date | None = None) -> int:
 
 
 def count_correct_today(subject: str | None = None, today: date | None = None) -> int:
-    """Correct answers on the current local day — the study gate's quota counter.
+    """Correct answers today, which is what the study gate counts.
 
-    Deliberately *not* count_answered_today: the gate is paid in work done, not
-    attempts made, so twenty wrong answers cannot open it (ADR-0005).
-
-    Unfiltered by stage, unlike every accuracy read (ADR-0013): a completed study
-    trial is the work the ladder asks for on a concept that is not yet answerable,
-    and it is the *only* thing on offer for one in remediation. Excluding it would
-    make the quota unpayable on precisely the days the loop most needs to keep
-    running. It cannot be farmed — the ladder decides when a study trial is
-    served, and a failed one pays nothing even with the solution on screen.
+    Study trials count too: for a concept that keeps being missed they are the only thing on
+    offer, and without them the quota could not be met.
     """
     start, end = local_day_bounds(today or _local_today())
     sql = (
@@ -1023,7 +910,7 @@ def bailed_today(today: date | None = None) -> bool:
 
 
 def record_raise(today: date | None = None) -> None:
-    """Note that the gate came up today — it only ever raises once per local day."""
+    """Note that the gate came up today; it only ever raises once per local day."""
     day = (today or _local_today()).isoformat()
     with get_connection() as conn:
         conn.execute(
@@ -1049,7 +936,7 @@ def reset_bails() -> int:
 
 
 def count_bails_since(days: int, now: datetime | None = None) -> int:
-    """Bails spent in the trailing `days` window — the ration the gate enforces."""
+    """Bails spent in the trailing `days` window; the ration the gate enforces."""
     cutoff = ((now or datetime.now(UTC)) - timedelta(days=days)).isoformat()
     with get_connection() as conn:
         row = conn.execute(
@@ -1059,7 +946,7 @@ def count_bails_since(days: int, now: datetime | None = None) -> int:
 
 
 def today_interactions(today: date | None = None) -> list[dict]:
-    """Today's graded answers as (subject, is_correct, elapsed_ms) — quest fuel."""
+    """Today's graded answers as (subject, is_correct, elapsed_ms); quest fuel."""
     start, end = local_day_bounds(today or _local_today())
     with get_connection() as conn:
         rows = conn.execute(
@@ -1099,7 +986,7 @@ def quest_bonus_xp() -> int:
 
 
 def leeches() -> list[dict]:
-    """Concepts repeatedly forgotten (lapses ≥ LEECH_LAPSES) — the costly few."""
+    """Concepts repeatedly forgotten (lapses ≥ LEECH_LAPSES): the costly few."""
     from engine.config import LEECH_LAPSES
     with get_connection() as conn:
         rows = conn.execute(
@@ -1121,13 +1008,10 @@ def get_lapses(concept_id: str) -> int:
 
 
 def record_baselines(today: date | None = None) -> dict:
-    """Prior bests to beat for live 'new record' pops, snapshotted per session.
+    """Personal bests to beat, read once per session.
 
-    Unlike personal_bests (a display aggregate), best_day excludes today so the
-    daily record fires once at the crossing. longest_run includes every logged
-    run — nothing is in flight at snapshot time — and detect_records advances it
-    in memory as runs end. Stamped with the local day so a session that crosses
-    midnight can detect staleness (RecordTracker.refresh).
+    best_day leaves out today so the record fires when it is passed. The local day is stored so
+    a session that crosses midnight can refresh.
     """
     day = today or _local_today()
     best_day = max(_answers_per_local_day(exclude=day).values(), default=0)
@@ -1177,12 +1061,7 @@ def personal_bests() -> dict:
 
 
 def due_count() -> int:
-    """Concepts whose FSRS review is due now (the 'reviews waiting' open loop).
-
-    Suppressed concepts don't count — a suspended card must not nag forever. The
-    due rule itself lives in `availability.is_due`, shared with policy selection
-    and dashboard readiness so the three can't drift.
-    """
+    """Number of concepts with a review due now, leaving out hidden ones."""
     from engine.scheduler.availability import is_due
     now = datetime.now(UTC)
     suppressed = suppressed_concept_ids()
@@ -1201,13 +1080,8 @@ def due_count() -> int:
 
 
 def graded_reviews() -> list[tuple[str, int, str, int]]:
-    """Every graded interaction as (concept_id, grade, answered_at, elapsed_ms),
-    oldest first — the raw material for fitting personal FSRS parameters.
-
-    Drills are excluded. The optimizer infers stability from how long a card
-    survived between *scheduled* reviews, so an off-schedule attempt on a card
-    that was not due is not evidence it can read — feeding those in would teach
-    the fit that intervals are far shorter than they are (ADR-0008).
+    """Every graded answer as (concept_id, grade, answered_at, elapsed_ms), oldest first, for
+    fitting FSRS weights. Drills are left out because the card was not due.
     """
     with get_connection() as conn:
         rows = conn.execute(
@@ -1227,9 +1101,7 @@ def get_interaction_history_timed(
 ) -> list[tuple[str, bool, float]]:
     """Recent (concept_id, is_correct, time_days) across all subjects, oldest first.
 
-    time_days is shown_at as days-since-epoch (falls back to sequence position),
-    feeding the DKT model's recall-lag features. The interleaved global history is
-    exactly the cross-domain sequence the model trains and predicts on.
+    time_days is days since the epoch, or the position in the list when the date is missing.
     """
     with get_connection() as conn:
         rows = conn.execute(

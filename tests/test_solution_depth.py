@@ -1,24 +1,4 @@
-"""Every generator's worked solution must show its working, in every subject.
-
-The failure is invisible by construction: a solution that states a formula and
-substitutes is *correct*, is *short*, and looks finished. Nothing fails. The
-learner only finds out when they have to search the web mid-session for where
-1/λ came from.
-
-Two things are required of every solution:
-
-  a derivation   where the formula comes from, not just what it is;
-  a substitution the arithmetic between the formula and the answer, so the
-                 reader can check their own numbers against it.
-
-Only the second is machine-checkable, and it is checked here as "at least three
-steps" plus "ends on the graded key". Whether a solution genuinely *explains*
-itself is a judgement no keyword list makes well — an early version of this test
-flagged a correct Euclid's-algorithm walkthrough and a full d/dx argument as
-unexplained, because neither happened to use its vocabulary. A test that fails on
-good content teaches people to weaken the test, so that check was removed and the
-standard lives in CLAUDE.md instead.
-"""
+"""Every worked solution has at least three steps and ends on the graded answer."""
 from __future__ import annotations
 
 import re
@@ -71,17 +51,12 @@ class TestEverySolutionShowsItsWorking:
     def test_it_is_not_a_bare_substitution(self, db, subject, kind, ask, params):
         steps, _ = _steps(kind, ask, params)
         assert len(steps) >= 3, (
-            f"{subject} {kind}:{ask} is a {len(steps)}-step solution — a formula "
+            f"{subject} {kind}:{ask} is a {len(steps)}-step solution; a formula "
             f"and an answer:\n" + "\n".join(f"  {s}" for s in steps)
         )
 
     def test_it_reaches_the_graded_answer(self, db, subject, kind, ask, params):
-        """A solution that lands somewhere other than the key is worse than none.
-
-        Matched numerically rather than by string: a derivation may render 9
-        where the key is 9.0, and that is the more readable of the two. What must
-        not happen is the solution ending on a *different* value.
-        """
+        """The last step must state the graded answer."""
         for seed in range(4):
             steps, answer = _steps(kind, ask, params, seed)
             assert any(

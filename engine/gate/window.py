@@ -1,17 +1,6 @@
-"""The screen-covering half of the gate: GTK window, seat grab, deadman.
+"""The gate's window:
 
-Only this module and `keys` touch the desktop. It is imported lazily so the rest
-of the gate — and the test suite — runs with no display and no PyGObject.
-
-Two properties matter more than anything else here:
-
-- **The grab dies with the process.** X releases every grab held by a client when
-  that client disconnects, so `os._exit` is a complete release. The deadman
-  therefore does not need a working GTK main loop to free the keyboard, which is
-  precisely the situation it exists for.
-- **Failure is open.** Anything that stops the gate doing its job releases the
-  desktop and says so, rather than leaving a half-gate that blocks input but
-  serves no questions (ADR-0004).
+covers the screen with GTK, takes the keyboard and mouse, and lets go if something breaks.
 """
 from __future__ import annotations
 
@@ -24,17 +13,9 @@ from pathlib import Path
 
 
 def _ensure_gi_importable() -> None:
-    """Fall back to the distro's PyGObject when the venv has no copy of its own.
+    """Use the system's PyGObject when the venv does not have one, since pip cannot install it.
 
-    PyGObject is an apt package, not a pip one, so a venv built with the usual
-    `python -m venv` cannot see it and the gate dies on import. Rather than
-    depend on someone having symlinked it in — which silently breaks the next
-    time the venv is rebuilt — locate the system copy and append (never prepend)
-    its directory, so venv packages still win every other name.
-
-    The bindings are compiled per Python minor version, so a venv on a different
-    minor than the system interpreter cannot borrow them; say so plainly instead
-    of failing later with an opaque ABI error.
+    The path is added at the end so the venv's packages still win.
     """
     try:
         import gi  # noqa: F401
@@ -161,11 +142,8 @@ class GateWindow:
         return False
 
     def _grab_with_retry(self) -> None:
-        """Keep trying to take the seat; another client may hold it transiently.
-
-        At login, GNOME Shell itself often holds a grab for a second or two. Only
-        a sustained failure is fatal — a gate that cannot take the keyboard is a
-        gate the learner can type straight past, so we do not pretend otherwise.
+        """Keep trying to take the keyboard and mouse, since another window may hold them
+        briefly.
         """
         deadline = time.monotonic() + GRAB_RETRY_SECONDS
 
@@ -173,14 +151,12 @@ class GateWindow:
             if self._released:
                 return False
             if self._try_grab():
-                # The gate is genuinely holding the screen now. Anything recorded
-                # here — notably "the gate raised today" — is recorded because it
-                # actually happened, not merely because it was attempted.
+                # The gate now holds the screen, so today can be recorded.
                 if self.on_grabbed is not None:
                     self.on_grabbed()
                 return False
             if time.monotonic() > deadline:
-                self.fail("could not grab keyboard/pointer — another client holds it")
+                self.fail("could not grab keyboard/pointer: another client holds it")
                 return False
             return True  # try again on the next tick
 
@@ -208,11 +184,8 @@ class GateWindow:
         return True
 
     def _start_deadman(self) -> None:
-        """Kill the process if the main loop stops servicing its own timer.
-
-        A live process holding the seat grab but not running is a keyboard that
-        does nothing in any window. Exiting hands the grab back to X, so this
-        path needs nothing from GTK and works precisely when GTK is the problem.
+        """Kill the process if the main loop stops responding, so the keyboard is never left
+        locked.
         """
 
         def watch() -> None:
@@ -229,7 +202,7 @@ class GateWindow:
         threading.Thread(target=watch, name="gate-deadman", daemon=True).start()
 
     def fail(self, message: str) -> None:
-        """Give the desktop back and record why — the fail-open path."""
+        """Give the desktop back and record why; the fail-open path."""
         self.failure = message
         self.release(f"failed: {message}")
 

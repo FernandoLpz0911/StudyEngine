@@ -1,9 +1,6 @@
-"""Rotating daily quests — variety on top of the flat daily goal.
+"""Daily quests that change each day.
 
-Three quests are drawn deterministically from the pool each local day (seeded by
-the date, so every surface shows the same set). Progress is computed straight
-from today's interaction log; completing a quest banks a one-time XP bonus in
-quest_log, which total_xp counts. No self-report anywhere.
+Three are picked using the date as the seed, so they stay the same all day.
 """
 from __future__ import annotations
 
@@ -34,17 +31,17 @@ def _pool(rows: list[dict], daily_goal: int, rng: np.random.Generator) -> list[Q
     correct = [r for r in rows if r["is_correct"]]
     focus = str(rng.choice(sorted(SUBJECTS)))  # same subject all day (seeded rng)
     return [
-        Quest("speed_five", "⚡ Quick five", "5 correct under 10s each", 5,
+        Quest("speed_five", "Quick five", "5 correct under 10s each", 5,
               lambda: sum(1 for r in correct if 0 < r["elapsed_ms"] < 10_000)),
-        Quest("spread_three", "🌍 Globetrotter", "Study 3 different subjects", 3,
+        Quest("spread_three", "Globetrotter", "Study 3 different subjects", 3,
               lambda: len({r["subject"] for r in rows})),
-        Quest(f"focus_{focus}", f"🎯 Focus: {focus}", f"5 correct in {focus}", 5,
+        Quest(f"focus_{focus}", f"Focus: {focus}", f"5 correct in {focus}", 5,
               lambda: sum(1 for r in correct if r["subject"] == focus)),
-        Quest("overachiever", "🔥 Overachiever", "Answer 150% of your daily goal",
+        Quest("overachiever", "Overachiever", "Answer 150% of your daily goal",
               max(1, int(daily_goal * 1.5)), lambda: len(rows)),
-        Quest("sharp_ten", "🎓 Sharp ten", "80%+ accuracy over 10+ answers", 1,
+        Quest("sharp_ten", "Sharp ten", "80%+ accuracy over 10+ answers", 1,
               lambda: 1 if len(rows) >= 10 and len(correct) / len(rows) >= 0.8 else 0),
-        Quest("clean_queue", "🧹 Clean queue", "Finish with no reviews waiting", 1,
+        Quest("clean_queue", "Clean queue", "Finish with no reviews waiting", 1,
               lambda: 1 if rows and dao.due_count() == 0 else 0),
     ]
 
@@ -52,11 +49,7 @@ def _pool(rows: list[dict], daily_goal: int, rng: np.random.Generator) -> list[Q
 def _evaluate(
     rows: list[dict], day: str, claimed: set[str], daily_goal: int
 ) -> list[dict]:
-    """Draw the day's quests, bank any newly completed bonus, return their state.
-
-    Pure over its inputs (no queries of its own) so both the view and the answer
-    path share one draw + one interaction scan + one claimed-set read.
-    """
+    """Pick the day's quests, save any new bonus, and return their state."""
     rng = np.random.default_rng(int(day.replace("-", "")))
     pool = _pool(rows, daily_goal, rng)
     picks = rng.permutation(len(pool))[:QUESTS_PER_DAY]
@@ -90,11 +83,7 @@ def todays_quests() -> list[dict]:
 
 
 def settle() -> None:
-    """Bank any newly completed quests — the answer path's cheap entry point.
-
-    Reads the claimed set once and early-outs when the day's draw is fully
-    claimed, so a long session doesn't pay the pool computation on every answer.
-    """
+    """Save the bonus for any quest that was just finished."""
     from engine import settings
     day = dao._local_today().isoformat()
     claimed = dao.claimed_quests(day)

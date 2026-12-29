@@ -34,7 +34,7 @@ class TestFdEngine:
         assert keys == [frozenset("AD")]
 
     def test_bcnf_violations(self):
-        assert len(fd.bcnf_violations(ALL, self.fds)) == 2  # A→B and B→C
+        assert len(fd.bcnf_violations(ALL, self.fds)) == 2  # A->B and B->C
 
 
 class TestGeneratorsMatchEngine:
@@ -46,7 +46,7 @@ class TestGeneratorsMatchEngine:
             assert p.correct_answer == float(expected)
             assert f"{p.correct_answer:.3f}" in p.choices
             # The folded worked solution shares the closed form: its last step
-            # states the same count as the graded answer (ADR-0003).
+            # states the same count as the graded answer.
             assert p.explain
             assert f"{expected} attribute" in p.explain[-1]
 
@@ -66,7 +66,7 @@ class TestGeneratorsMatchEngine:
             assert f"Violation count = {int(p.correct_answer)}." in p.explain[-1]
 
     def test_every_kind_carries_a_worked_solution(self):
-        # No solver registry for databases anymore — each generator must supply
+        # No solver registry for databases anymore: each generator must supply
         # its own explain, or the CLI/web would show no steps.
         for kind, ask in KINDS:
             p = generate(kind, ask, {}, 0)

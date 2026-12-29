@@ -1,4 +1,4 @@
-# Core engine — generators, FSRS, recall, analytics, CLI, HTTP API, tests.
+# Core engine: generators, FSRS, recall, analytics, CLI, HTTP API, tests.
 # Knowledge-tracing (DKT) is an optional extra: see requirements-dkt.txt.
 # [optimizer] pulls torch/pandas for the personal FSRS weight fit (engine.cli.fsrs_fit).
 fsrs[optimizer]>=6.0.0
