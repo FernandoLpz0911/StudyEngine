@@ -550,10 +550,9 @@ export default function StudyView({
             if (!feedback && typed.trim()) choose(typed.trim());
           }}
         >
-          <div className="muted small">Type your answer:</div>
+          <div className="muted small">Type your answer. 0.375, 3/8 and 37.5% all work.</div>
           <input
             autoFocus
-            inputMode="decimal"
             placeholder="Your answer…"
             aria-label="Your answer"
             value={typed}

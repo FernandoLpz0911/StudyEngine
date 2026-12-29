@@ -1,7 +1,54 @@
 """Checks an answer, then works out the FSRS grade from correctness and response time."""
 from __future__ import annotations
 
+import re
+
 from engine.config import GRADE_FAST_MS, GRADE_SLOW_MS
+
+#: Below this, the usual tolerance of 0.001 is too wide: 0 would be right for 0.0004.
+SMALL_ANSWER = 0.01
+SMALL_REL_TOLERANCE = 0.05
+
+_THOUSANDS = re.compile(r"-?\d{1,3}(,\d{3})+(\.\d*)?")
+_FRACTION = re.compile(r"(-?\d+(?:\.\d+)?)\s*/\s*(\d+(?:\.\d+)?)")
+
+
+def format_answer(value: float) -> str:
+    """The answer with at least three decimals, and up to six when the generator gives more."""
+    whole, decimals = f"{value:.6f}".split(".")
+    return f"{whole}.{decimals.rstrip('0').ljust(3, '0')}"
+
+
+def typed_tolerance(correct: str, tolerance: float, relative: float) -> float:
+    """How far a typed number may be from the key."""
+    try:
+        size = abs(float(correct))
+    except ValueError:
+        return tolerance
+    if 0 < size < SMALL_ANSWER:
+        last_digit = 10.0 ** -len(correct.partition(".")[2])
+        return max(size * SMALL_REL_TOLERANCE, last_digit / 2)
+    return max(tolerance, size * relative)
+
+
+def typed_values(text: str) -> list[float]:
+    """The numbers a typed answer could mean, with 1,234.5, $20, 3/8 and 37.5% understood.
+
+    A percent gives two values, because some questions ask for 0.375 and some for 37.5.
+    """
+    text = text.strip().replace("−", "-").replace("$", "")
+    percent = text.endswith("%")
+    text = text.removesuffix("%").strip()
+    if _THOUSANDS.fullmatch(text):
+        text = text.replace(",", "")
+    try:
+        if fraction := _FRACTION.fullmatch(text):
+            value = float(fraction[1]) / float(fraction[2])
+        else:
+            value = float(text)
+    except (ValueError, ZeroDivisionError):
+        return []
+    return [value / 100, value] if percent else [value]
 
 
 def grade_answer(user_answer: str, correct_answer: str, tolerance: float = 1e-5) -> bool:
@@ -9,9 +56,10 @@ def grade_answer(user_answer: str, correct_answer: str, tolerance: float = 1e-5)
     if user_answer.strip() == correct_answer.strip():
         return True
     try:
-        return abs(float(user_answer) - float(correct_answer)) <= tolerance
+        correct = float(correct_answer)
     except ValueError:
         return False
+    return any(abs(value - correct) <= tolerance for value in typed_values(user_answer))
 
 
 def derive_grade(

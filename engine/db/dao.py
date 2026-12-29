@@ -513,7 +513,10 @@ def delete_user_card(concept_id: str) -> bool:
         if not exists:
             return False
         # Owner deletes their own card: its study history goes with it (FK order).
-        for table in ("interaction", "card_state", "mnemonic", "pending_retry"):
+        for table in (
+            "reflection", "interaction", "card_state", "mnemonic", "pending_retry",
+            "concept_suppression",
+        ):
             conn.execute(f"DELETE FROM {table} WHERE concept_id = ?", (concept_id,))
         conn.execute("DELETE FROM concept_prereq WHERE concept_id = ?", (concept_id,))
         conn.execute("DELETE FROM concept WHERE id = ?", (concept_id,))

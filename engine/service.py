@@ -11,7 +11,7 @@ from engine.db import dao
 from engine.db.dao import Concept
 from engine.feedback.solve import worked_solution
 from engine.generation.base import generate, pick_ask, random_seed
-from engine.grading import derive_grade, grade_answer
+from engine.grading import derive_grade, format_answer, grade_answer, typed_tolerance
 from engine.recall.cards import as_question
 
 LETTERS = ["a", "b", "c", "d"]
@@ -113,7 +113,7 @@ def build_item(
         return StudyItem(
             concept.id, concept.name, concept.subject, reason,
             f"{spec['kind']}:{ask}", problem.statement, choices,
-            f"{problem.correct_answer:.3f}",
+            format_answer(problem.correct_answer),
             explain, seed, problem.params,
             theory=concept.theory_md, tolerance=problem.tolerance,
             stage=stage, example=example, example_statement=example_statement,
@@ -150,7 +150,7 @@ def _example_for(
     if not worked:
         return [], ""
     return (
-        [*worked, f"Answer: {sibling.correct_answer:.3f}"],
+        [*worked, f"Answer: {format_answer(sibling.correct_answer)}"],
         sibling.statement,
     )
 
@@ -212,13 +212,9 @@ def is_correct(answer: str, item: StudyItem) -> bool:
         return item.choices[LETTERS.index(answer.lower())] == item.correct
     tolerance = item.tolerance
     if not item.choices:
-        # Typed free response: the key is rounded to 3 decimals, and the learner may
-        # round differently, so widen to a relative tolerance around the true value.
+        # The learner may round differently from the key.
         from engine.config import TYPED_REL_TOLERANCE
-        try:
-            tolerance = max(tolerance, abs(float(item.correct)) * TYPED_REL_TOLERANCE)
-        except ValueError:
-            pass
+        tolerance = typed_tolerance(item.correct, tolerance, TYPED_REL_TOLERANCE)
     return grade_answer(answer, item.correct, tolerance)
 
 
