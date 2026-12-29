@@ -2,6 +2,7 @@
 import pytest
 
 pytest.importorskip("torch")  # DKT is an optional extra (requirements-dkt.txt)
+pytest.importorskip("sklearn")
 
 import torch
 
