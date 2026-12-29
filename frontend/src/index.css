@@ -53,6 +53,7 @@ code { background: var(--surface2); padding: 1px 6px; border-radius: 4px; }
 .study { max-width: 720px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
 .study-bar { display: flex; align-items: center; gap: 12px; }
 .study-bar select {
+  min-width: 0; flex: 0 1 auto;
   background: var(--surface2); color: var(--text);
   border: 1px solid var(--surface2); border-radius: 8px; padding: 8px 12px; font-size: 14px;
 }
@@ -194,6 +195,7 @@ code { background: var(--surface2); padding: 1px 6px; border-radius: 4px; }
 }
 .map-label-btn:hover { color: var(--accent); }
 .kbd-hint { margin-left: auto; }
+@media (max-width: 600px) { .kbd-hint { display: none; } }
 .heatmap { display: grid; grid-template-columns: repeat(17, 1fr); gap: 3px; margin: 10px 0; max-width: 360px; }
 .hcell { width: 12px; height: 12px; border-radius: 3px; background: var(--surface2); }
 .hcell.on { background: var(--green); }

@@ -710,13 +710,14 @@ def count_answered_interactions() -> int:
 
 
 def total_xp() -> int:
-    """Lifetime XP: each correct answer scores its FSRS grade times the concept's exam weight."""
+    """Lifetime XP: each correct answer given without help scores its FSRS grade times the
+    concept's exam weight, the same as in a session."""
     with get_connection() as conn:
         row = conn.execute(
             """
             SELECT COALESCE(SUM(i.grade * COALESCE(c.exam_weight, 1)), 0) AS xp
             FROM interaction i JOIN concept c ON c.id = i.concept_id
-            WHERE i.is_correct = 1
+            WHERE i.is_correct = 1 AND i.aided = 0
             """
         ).fetchone()
     return (int(row["xp"]) if row else 0) + quest_bonus_xp()
@@ -949,11 +950,13 @@ def count_bails_since(days: int, now: datetime | None = None) -> int:
 
 
 def today_interactions(today: date | None = None) -> list[dict]:
-    """Today's graded answers as (subject, is_correct, elapsed_ms); quest fuel."""
+    """Today's graded answers as (subject, is_correct, elapsed_ms) for the quests. An answer
+    given with help counts as answered, but not as correct."""
     start, end = local_day_bounds(today or _local_today())
     with get_connection() as conn:
         rows = conn.execute(
-            "SELECT subject, is_correct, COALESCE(elapsed_ms, 0) AS elapsed_ms "
+            "SELECT subject, (is_correct AND NOT aided) AS is_correct, "
+            "COALESCE(elapsed_ms, 0) AS elapsed_ms "
             "FROM interaction "
             "WHERE is_correct IS NOT NULL AND answered_at >= ? AND answered_at < ?",
             (start, end),
@@ -1011,7 +1014,8 @@ def get_lapses(concept_id: str) -> int:
 
 
 def record_baselines(today: date | None = None) -> dict:
-    """Personal bests to beat, read once per session.
+    """Personal bests to beat, read once per session. Speed and runs only count bare items
+    answered without help, like RecordTracker does.
 
     best_day leaves out today so the record fires when it is passed. The local day is stored so
     a session that crosses midnight can refresh.
@@ -1022,10 +1026,11 @@ def record_baselines(today: date | None = None) -> dict:
     with get_connection() as conn:
         fastest = conn.execute(
             "SELECT MIN(elapsed_ms) AS ms FROM interaction "
-            "WHERE is_correct = 1 AND elapsed_ms > 0"
+            f"WHERE is_correct = 1 AND elapsed_ms > 0 AND {MEASURED}"
         ).fetchone()["ms"]
         seq = conn.execute(
-            "SELECT is_correct FROM interaction WHERE is_correct IS NOT NULL ORDER BY id"
+            f"SELECT is_correct FROM interaction WHERE is_correct IS NOT NULL AND {MEASURED} "
+            "ORDER BY id"
         ).fetchall()
     run = longest = 0
     for r in seq:
@@ -1043,14 +1048,15 @@ def record_baselines(today: date | None = None) -> dict:
 
 
 def personal_bests() -> dict:
-    """Fastest correct answer, best single day, and longest-ever correct run."""
+    """Fastest correct answer, best single day, and longest correct run, without help."""
     with get_connection() as conn:
         fastest = conn.execute(
             "SELECT MIN(elapsed_ms) AS ms FROM interaction "
-            "WHERE is_correct = 1 AND elapsed_ms > 0"
+            f"WHERE is_correct = 1 AND elapsed_ms > 0 AND {MEASURED}"
         ).fetchone()["ms"]
         seq = conn.execute(
-            "SELECT is_correct FROM interaction WHERE is_correct IS NOT NULL ORDER BY id"
+            f"SELECT is_correct FROM interaction WHERE is_correct IS NOT NULL AND {MEASURED} "
+            "ORDER BY id"
         ).fetchall()
     run = best = 0
     for r in seq:
@@ -1084,7 +1090,8 @@ def due_count() -> int:
 
 def graded_reviews() -> list[tuple[str, int, str, int]]:
     """Every graded answer as (concept_id, grade, answered_at, elapsed_ms), oldest first, for
-    fitting FSRS weights. Drills are left out because the card was not due.
+    fitting FSRS weights. Drills are left out because the card was not due, and study trials
+    because they never touch the schedule.
     """
     with get_connection() as conn:
         rows = conn.execute(
@@ -1093,6 +1100,7 @@ def graded_reviews() -> list[tuple[str, int, str, int]]:
             FROM interaction
             WHERE grade IS NOT NULL AND answered_at IS NOT NULL
               AND (reason IS NULL OR reason != 'drill')
+              AND stage != 'study'
             ORDER BY answered_at
             """
         ).fetchall()

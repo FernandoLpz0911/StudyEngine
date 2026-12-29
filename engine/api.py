@@ -5,10 +5,12 @@ Every endpoint calls the same code as the CLI, through engine.service.
 from __future__ import annotations
 
 from contextlib import asynccontextmanager
+from ipaddress import ip_address
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from fastapi import APIRouter, FastAPI, HTTPException, Request
-from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
@@ -39,9 +41,37 @@ async def _lifespan(_app: FastAPI):
 
 
 app = FastAPI(title="StudyEngine API", lifespan=_lifespan)
-app.add_middleware(
-    CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"]
-)
+
+
+def _is_own_page(request: Request) -> bool:
+    """Whether a request comes from the app's own page, or from no page at all, like curl.
+
+    There is no sign-in, so without this any website open in the browser could change the data.
+    """
+    if request.headers.get("sec-fetch-site") == "cross-site":
+        return False
+    origin = request.headers.get("origin")
+    if origin is None:
+        return True
+    page = urlsplit(origin)
+    if page.netloc != request.headers.get("host"):
+        return False
+    # A website can point its own name at this computer, but not localhost or a plain address.
+    if page.hostname == "localhost":
+        return True
+    try:
+        ip_address(page.hostname or "")
+    except ValueError:
+        return False
+    return True
+
+
+@app.middleware("http")
+async def refuse_other_sites(request: Request, call_next):
+    if request.url.path.startswith("/api") and not _is_own_page(request):
+        return JSONResponse({"detail": "Only the app's own page can do this."}, 403)
+    return await call_next(request)
+
 
 # All JSON endpoints live under /api; the built frontend (mounted at the end of
 # this module) is served from / so one process serves the whole app.

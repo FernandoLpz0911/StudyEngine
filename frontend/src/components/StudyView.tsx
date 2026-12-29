@@ -245,6 +245,9 @@ function Summary({
   );
 }
 
+// Focusing normally would scroll the question off the screen.
+const focusInPlace = (input: HTMLInputElement | null) => input?.focus({ preventScroll: true });
+
 export default function StudyView({
   initialScope = "global",
   lockScope = false,
@@ -552,7 +555,7 @@ export default function StudyView({
         >
           <div className="muted small">Type your answer. 0.375, 3/8 and 37.5% all work.</div>
           <input
-            autoFocus
+            ref={focusInPlace}
             placeholder="Your answer…"
             aria-label="Your answer"
             value={typed}
