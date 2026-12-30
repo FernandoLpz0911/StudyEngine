@@ -10,12 +10,26 @@ import numpy as np
 from engine.generation.base import Problem, make_mc_choices, register
 
 
+def _valid_probabilities(rng):
+    """Draw P(A), P(B) and P(A ∩ B) from a Venn diagram whose four regions sum to 1, so that
+    P(A), P(B), P(A ∩ B) and P(A ∪ B) all stay between 0 and 1. Drawing the three independently
+    let P(A ∪ B) climb past 1. Regions are whole hundredths, so the values round cleanly to two
+    decimals and P(A) + P(B) - P(A ∩ B) is exact."""
+    while True:
+        both = int(rng.integers(5, 26))        # P(A ∩ B) between 0.05 and 0.25
+        only_a = int(rng.integers(10, 41))
+        only_b = int(rng.integers(10, 41))
+        neither = 100 - both - only_a - only_b
+        if neither >= 5:                        # P(A ∪ B) = 1 - neither, so at most 0.95
+            return (round((only_a + both) / 100, 2),
+                    round((only_b + both) / 100, 2),
+                    round(both / 100, 2))
+
+
 @register("set_inclusion_exclusion")
 def gen_set_inclusion_exclusion(ask: str, ranges: dict, seed: int) -> Problem:
     rng = np.random.default_rng(seed)
-    pa = round(float(rng.uniform(0.2, 0.7)), 2)
-    pb = round(float(rng.uniform(0.2, 0.7)), 2)
-    pab = round(float(rng.uniform(0.05, min(pa, pb) * 0.8)), 2)
+    pa, pb, pab = _valid_probabilities(rng)
     paub = round(pa + pb - pab, 4)
 
     if ask == "union_prob":
@@ -82,9 +96,7 @@ def gen_combinatorics(ask: str, ranges: dict, seed: int) -> Problem:
 @register("addition_rule")
 def gen_addition_rule(ask: str, ranges: dict, seed: int) -> Problem:
     rng = np.random.default_rng(seed)
-    pa = round(float(rng.uniform(0.2, 0.6)), 2)
-    pb = round(float(rng.uniform(0.2, 0.6)), 2)
-    pab = round(float(rng.uniform(0.05, min(pa, pb) * 0.8)), 2)
+    pa, pb, pab = _valid_probabilities(rng)
 
     if ask == "union_prob":
         ans = round(pa + pb - pab, 4)
