@@ -11,7 +11,8 @@ CREATE TABLE IF NOT EXISTS concept (
     card_distractors TEXT,                  -- JSON array of wrong options
     card_explanations TEXT,                 -- JSON {distractor: why-it's-wrong}
     theory_md       TEXT,
-    exam_weight     INTEGER NOT NULL DEFAULT 1
+    exam_weight     INTEGER NOT NULL DEFAULT 1,
+    retired         INTEGER NOT NULL DEFAULT 0  -- no longer in its subject file
 );
 
 CREATE TABLE IF NOT EXISTS concept_prereq (
@@ -118,3 +119,30 @@ CREATE INDEX IF NOT EXISTS idx_concept_subject ON concept(subject);
 CREATE INDEX IF NOT EXISTS idx_interaction_concept ON interaction(concept_id);
 CREATE INDEX IF NOT EXISTS idx_interaction_answered ON interaction(answered_at);
 CREATE INDEX IF NOT EXISTS idx_card_due ON card_state(due);
+
+-- Mock exams keep their own answers. They check the projected score, so they do not feed it.
+CREATE TABLE IF NOT EXISTS mock_exam (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    subject     TEXT NOT NULL,
+    started_at  TEXT NOT NULL,          -- UTC
+    ends_at     TEXT NOT NULL,          -- UTC, fixed at the start
+    finished_at TEXT,
+    projected   REAL NOT NULL           -- projected score when the exam started
+);
+
+CREATE TABLE IF NOT EXISTS mock_answer (
+    exam_id     INTEGER NOT NULL REFERENCES mock_exam(id),
+    position    INTEGER NOT NULL,
+    concept_id  TEXT NOT NULL,
+    category    TEXT NOT NULL,
+    kind        TEXT NOT NULL,
+    seed        INTEGER NOT NULL,
+    question    TEXT NOT NULL,
+    options     TEXT NOT NULL,          -- JSON array of five
+    correct     INTEGER NOT NULL,       -- index into options
+    steps       TEXT NOT NULL,          -- JSON array, the worked solution
+    choice      INTEGER,                -- NULL until answered
+    flagged     INTEGER NOT NULL DEFAULT 0,
+    seconds     INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (exam_id, position)
+);

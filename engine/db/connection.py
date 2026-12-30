@@ -3,6 +3,7 @@ import os
 import sqlite3
 from collections.abc import Iterator
 from contextlib import contextmanager
+from contextvars import ContextVar
 from pathlib import Path
 
 SCHEMA_PATH = Path(__file__).parent / "schema.sql"
@@ -12,9 +13,35 @@ def _db_path() -> str:
     return os.getenv("DB_PATH", "data/app.db")
 
 
+#: The connection of the transaction that is running here, if there is one.
+_current: ContextVar[sqlite3.Connection | None] = ContextVar("current", default=None)
+
+
+@contextmanager
+def transaction() -> Iterator[None]:
+    """Save everything inside the block together, or nothing if any of it fails.
+
+    Every `get_connection` inside the block shares one connection.
+    """
+    if _current.get() is not None:
+        yield
+        return
+    with get_connection() as conn:
+        # Take the write lock now, so nothing read in the block can change under it.
+        conn.execute("BEGIN IMMEDIATE")
+        token = _current.set(conn)
+        try:
+            yield
+        finally:
+            _current.reset(token)
+
+
 @contextmanager
 def get_connection() -> Iterator[sqlite3.Connection]:
     """Yield a connection that commits on success, rolls back on error, then closes."""
+    if (shared := _current.get()) is not None:
+        yield shared
+        return
     conn = sqlite3.connect(_db_path())
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON")
@@ -36,6 +63,8 @@ def init_db() -> None:
         cols = {r["name"] for r in conn.execute("PRAGMA table_info(concept)")}
         if "card_explanations" not in cols:
             conn.execute("ALTER TABLE concept ADD COLUMN card_explanations TEXT")
+        if "retired" not in cols:
+            conn.execute("ALTER TABLE concept ADD COLUMN retired INTEGER NOT NULL DEFAULT 0")
         cols = {r["name"] for r in conn.execute("PRAGMA table_info(interaction)")}
         if "reason" not in cols:
             conn.execute("ALTER TABLE interaction ADD COLUMN reason TEXT")

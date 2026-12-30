@@ -5,7 +5,7 @@ from math import exp, log
 
 import numpy as np
 
-from engine.generation.base import Problem, make_mc_choices, register
+from engine.generation.base import Problem, asked_decimals, make_mc_choices, register
 
 COMPOUND = ["future_value", "present_value", "effective_rate", "simple_interest",
             "discount_factor", "effective_discount", "nominal_discount",
@@ -22,6 +22,15 @@ BOND = ["price", "premium_discount", "book_value", "amort_premium",
 YIELD = ["irr", "dollar_weighted", "time_weighted"]
 TERM = ["forward", "pv_spot"]
 DURATION = ["macaulay", "modified", "convexity", "pv_change"]
+OFTEN = {2: "semiannually", 4: "quarterly", 12: "monthly"}
+
+
+def usd(amount: float) -> str:
+    return f"${amount:,.2f}".removesuffix(".00")
+
+
+def pct(rate: float) -> str:
+    return f"{rate * 100:g}%"
 
 
 def _apv(i: float, n: float) -> float:
@@ -39,7 +48,7 @@ def _irr(cfs: list[float]) -> float:
     def npv(r: float) -> float:
         return sum(c * (1 + r) ** (-t) for t, c in enumerate(cfs))
 
-    lo, hi = 1e-6, 1.0
+    lo, hi = -0.99, 1.0  # a project that loses money has a negative rate
     for _ in range(200):
         mid = (lo + hi) / 2
         if npv(mid) > 0:
@@ -50,8 +59,9 @@ def _irr(cfs: list[float]) -> float:
 
 
 def _result(kind, family, statement, answer, wrongs, extra, seed, rng):
-    return Problem(kind, family, statement, round(answer, 3),
-                   make_mc_choices(answer, wrongs, rng), params=extra, seed=seed)
+    decimals = max(3, asked_decimals(statement) or 0)
+    return Problem(kind, family, statement, round(answer, decimals),
+                   make_mc_choices(answer, wrongs, rng, decimals), params=extra, seed=seed)
 
 
 @register("fm_compound")
@@ -66,7 +76,7 @@ def gen_fm_compound(ask: str, params: dict, seed: int) -> Problem:
         answer = pv * (1 + i) ** n
         wrongs = [pv * (1 + i * n), pv * (1 - i) ** n, pv * (1 + i) ** -n]
         statement = (
-            f"You invest ${pv} at an annual effective rate of {i}. What is its "
+            f"You invest {usd(pv)} at an annual effective rate of {pct(i)}. What is its "
             f"accumulated value after {n} years? Round to 2 decimals."
         )
         extra = {"pv": pv, "i": i, "n": n}
@@ -75,8 +85,8 @@ def gen_fm_compound(ask: str, params: dict, seed: int) -> Problem:
         answer = fv * (1 + i) ** -n
         wrongs = [fv * (1 + i) ** n, fv / (1 + i * n), fv * (1 - i) ** n]
         statement = (
-            f"A payment of ${fv} is due in {n} years. At an annual effective rate "
-            f"of {i}, what is its present value? Round to 2 decimals."
+            f"A payment of {usd(fv)} is due in {n} years. At an annual effective rate of "
+            f"{pct(i)}, what is its present value? Round to 2 decimals."
         )
         extra = {"fv": fv, "i": i, "n": n}
     elif family == "simple_interest":
@@ -84,24 +94,24 @@ def gen_fm_compound(ask: str, params: dict, seed: int) -> Problem:
         answer = p * (1 + i * n)
         wrongs = [p * (1 + i) ** n, p * (1 + i), p * i * n]
         statement = (
-            f"${p} is invested at a simple interest rate of {i} per year. What is "
-            f"its accumulated value after {n} years? Round to 2 decimals."
+            f"{usd(p)} is invested at a simple interest rate of {pct(i)} per year. What is its "
+            f"accumulated value after {n} years? Round to 2 decimals."
         )
         extra = {"p": p, "i": i, "n": n, "simple": 1}
     elif family == "discount_factor":
         answer = 1 / (1 + i)
         wrongs = [1 - i, 1 / (1 - i), i / (1 + i)]
         statement = (
-            f"The annual effective interest rate is {i}. What is the one-year "
-            f"discount factor v = 1/(1+i)? Round to 3 decimals."
+            f"The annual effective interest rate is {pct(i)}. What is the one-year discount "
+            "factor v, as a decimal? Round to 3 decimals."
         )
         extra = {"i": i}
     elif family == "effective_discount":
         answer = i / (1 + i)
         wrongs = [i, i * (1 + i), 1 / (1 + i)]
         statement = (
-            f"The annual effective interest rate is {i}. What is the annual "
-            f"effective discount rate d = i/(1+i)? Round to 3 decimals."
+            f"The annual effective interest rate is {pct(i)}. What is the annual effective "
+            "discount rate d, as a decimal? Round to 3 decimals."
         )
         extra = {"i": i}
     elif family == "nominal_discount":
@@ -109,16 +119,16 @@ def gen_fm_compound(ask: str, params: dict, seed: int) -> Problem:
         answer = m * (1 - (1 + i) ** (-1 / m))
         wrongs = [i / (1 + i), m * ((1 + i) ** (1 / m) - 1), i]
         statement = (
-            f"The annual effective interest rate is {i}. Find the nominal discount "
-            f"rate d^({m}) convertible {m}-thly. Round to 4 decimals."
+            f"The annual effective interest rate is {pct(i)}. Find the nominal annual discount "
+            f"rate convertible {OFTEN[m]}, as a decimal. Round to 4 decimals."
         )
         extra = {"i": i, "m": m}
     elif family == "force_from_i":
         answer = log(1 + i)
         wrongs = [i, i / (1 + i), exp(i) - 1]
         statement = (
-            f"The annual effective interest rate is {i}. What is the (constant) "
-            f"force of interest δ = ln(1+i)? Round to 4 decimals."
+            f"The annual effective interest rate is {pct(i)}. What is the (constant) force of "
+            "interest δ, as a decimal? Round to 4 decimals."
         )
         extra = {"i": i}
     elif family == "real_rate":
@@ -126,8 +136,8 @@ def gen_fm_compound(ask: str, params: dict, seed: int) -> Problem:
         answer = (1 + i) / (1 + infl) - 1
         wrongs = [i - infl, i + infl, (1 + i) * (1 + infl) - 1]
         statement = (
-            f"The annual effective rate is {i} and inflation is {infl}. What is "
-            f"the real rate of interest (1+i)/(1+r)−1? Round to 4 decimals."
+            f"The annual effective rate is {pct(i)} and inflation is {pct(infl)}. What is the "
+            "real rate of interest, as a decimal? Round to 4 decimals."
         )
         extra = {"i": i, "infl": infl}
     else:
@@ -136,8 +146,8 @@ def gen_fm_compound(ask: str, params: dict, seed: int) -> Problem:
         answer = ((1 + nominal / m) ** m - 1) * 100
         wrongs = [nominal * 100, ((1 + nominal) ** m - 1) * 100, nominal / m * 100]
         statement = (
-            f"A nominal annual rate of {nominal} is compounded {m} times per year. "
-            f"What is the annual effective rate, as a percentage? Round to 2 decimals."
+            f"A nominal annual rate of {pct(nominal)} is compounded {OFTEN[m]}. What is the "
+            "annual effective rate, as a percentage? Round to 2 decimals."
         )
         family = "effective_rate"
         extra = {"nominal": nominal, "m": m}
@@ -157,8 +167,8 @@ def gen_fm_varforce(ask: str, params: dict, seed: int) -> Problem:
         answer = p * exp(delta * t)
         wrongs = [p * (1 + delta) ** t, p * exp(delta), p * (1 + delta * t)]
         statement = (
-            f"Under a constant force of interest δ = {delta}, ${p} is invested. "
-            f"What is its accumulated value after {t} years? Round to 2 decimals."
+            f"Under a constant force of interest δ = {delta}, {usd(p)} is invested. What is "
+            f"its accumulated value after {t} years? Round to 2 decimals."
         )
         extra = {"p": p, "delta": delta, "t": t}
     else:
@@ -168,9 +178,8 @@ def gen_fm_varforce(ask: str, params: dict, seed: int) -> Problem:
         answer = p * factor
         wrongs = [p * exp(a * t), p * exp((a + b * t) * t), p * (1 + a * t)]
         statement = (
-            f"The force of interest is δ(t) = {a} + {b}·t. ${p} is invested at "
-            f"time 0. Find its accumulated value at time {t} "
-            f"(factor = exp(∫₀^{t} δ(s) ds)). Round to 2 decimals."
+            f"The force of interest is δ(t) = {a} + {b}·t. {usd(p)} is invested at time 0. "
+            f"Find its accumulated value at time {t}. Round to 2 decimals."
         )
         extra = {"p": p, "a": a, "b": b, "t": t}
 
@@ -189,53 +198,48 @@ def gen_fm_annuity(ask: str, params: dict, seed: int) -> Problem:
         answer = pmt * _apv(i, n)
         wrongs = [pmt * (1 - (1 + i) ** -n), pmt * n, pmt / i]
         statement = (
-            f"An annuity-immediate pays ${pmt} at the end of each year for {n} "
-            f"years at annual effective rate {i}. Find its present value. "
-            f"Round to 2 decimals."
+            f"An annuity-immediate pays {usd(pmt)} at the end of each year for {n} years at "
+            f"annual effective rate {pct(i)}. Find its present value. Round to 2 decimals."
         )
         extra = {"pmt": pmt, "i": i, "n": n}
     elif family == "annuity_fv":
         answer = pmt * _afv(i, n)
         wrongs = [pmt * ((1 + i) ** n - 1), pmt * n, pmt * (1 + i) ** n]
         statement = (
-            f"An annuity-immediate pays ${pmt} at the end of each year for {n} "
-            f"years at annual effective rate {i}. Find its accumulated value. "
-            f"Round to 2 decimals."
+            f"An annuity-immediate pays {usd(pmt)} at the end of each year for {n} years at "
+            f"annual effective rate {pct(i)}. Find its accumulated value. Round to 2 decimals."
         )
         extra = {"pmt": pmt, "i": i, "n": n}
     elif family == "annuity_due_pv":
         answer = pmt * _apv(i, n) * (1 + i)
         wrongs = [pmt * _apv(i, n), pmt * _afv(i, n) * (1 + i), pmt * n]
         statement = (
-            f"An annuity-due pays ${pmt} at the START of each year for {n} years "
-            f"at annual effective rate {i}. Find its present value. "
-            f"Round to 2 decimals."
+            f"An annuity-due pays {usd(pmt)} at the start of each year for {n} years at annual "
+            f"effective rate {pct(i)}. Find its present value. Round to 2 decimals."
         )
         extra = {"pmt": pmt, "i": i, "n": n}
     elif family == "annuity_due_fv":
         answer = pmt * _afv(i, n) * (1 + i)
         wrongs = [pmt * _afv(i, n), pmt * _apv(i, n) * (1 + i), pmt * n]
         statement = (
-            f"An annuity-due pays ${pmt} at the START of each year for {n} years "
-            f"at annual effective rate {i}. Find its accumulated value. "
-            f"Round to 2 decimals."
+            f"An annuity-due pays {usd(pmt)} at the start of each year for {n} years at annual "
+            f"effective rate {pct(i)}. Find its accumulated value. Round to 2 decimals."
         )
         extra = {"pmt": pmt, "i": i, "n": n}
     elif family == "perpetuity":
         answer = pmt / i
         wrongs = [pmt * i, pmt / (1 + i), pmt * (1 + i) / i]
         statement = (
-            f"A perpetuity-immediate pays ${pmt} at the end of each year forever "
-            f"at annual effective rate {i}. Find its present value. "
-            f"Round to 2 decimals."
+            f"A perpetuity-immediate pays {usd(pmt)} at the end of each year forever at annual "
+            f"effective rate {pct(i)}. Find its present value. Round to 2 decimals."
         )
         extra = {"pmt": pmt, "i": i}
     elif family == "perpetuity_due":
         answer = pmt * (1 + i) / i
         wrongs = [pmt / i, pmt / (1 - i), pmt * i]
         statement = (
-            f"A perpetuity-due pays ${pmt} at the START of each year forever at "
-            f"annual effective rate {i}. Find its present value. Round to 2 decimals."
+            f"A perpetuity-due pays {usd(pmt)} at the start of each year forever at annual "
+            f"effective rate {pct(i)}. Find its present value. Round to 2 decimals."
         )
         extra = {"pmt": pmt, "i": i}
     elif family == "deferred":
@@ -243,9 +247,9 @@ def gen_fm_annuity(ask: str, params: dict, seed: int) -> Problem:
         answer = pmt * _apv(i, n) * (1 + i) ** -k
         wrongs = [pmt * _apv(i, n), pmt * _apv(i, n + k), pmt * _apv(i, n) * (1 + i) ** k]
         statement = (
-            f"An annuity-immediate of ${pmt}/year for {n} years is deferred {k} "
-            f"years (first payment at time {k + 1}) at rate {i}. Find its present "
-            f"value today. Round to 2 decimals."
+            f"An annuity pays {usd(pmt)} a year for {n} years. The first payment is {k + 1} "
+            f"years from now. At an annual effective rate of {pct(i)}, find its present value "
+            "today. Round to 2 decimals."
         )
         extra = {"pmt": pmt, "i": i, "n": n, "k": k}
     elif family == "mthly":
@@ -254,9 +258,9 @@ def gen_fm_annuity(ask: str, params: dict, seed: int) -> Problem:
         answer = pmt * (1 - (1 + i) ** -n) / im
         wrongs = [pmt * _apv(i, n), pmt * (1 - (1 + i) ** -n) / i, pmt * n]
         statement = (
-            f"An annuity pays ${pmt} per year, payable {m}-thly (in level "
-            f"installments), for {n} years at annual effective rate {i}. Find its "
-            f"present value (PV = PMT·(1−vⁿ)/i^({m})). Round to 2 decimals."
+            f"An annuity pays {usd(pmt)} per year, paid {OFTEN[m]} in level installments at "
+            f"the end of each period, for {n} years at annual effective rate {pct(i)}. Find "
+            "its present value. Round to 2 decimals."
         )
         extra = {"pmt": pmt, "i": i, "n": n, "m": m}
     elif family == "continuous":
@@ -264,9 +268,8 @@ def gen_fm_annuity(ask: str, params: dict, seed: int) -> Problem:
         answer = pmt * (1 - (1 + i) ** -n) / delta
         wrongs = [pmt * _apv(i, n), pmt * (1 - (1 + i) ** -n) / i, pmt * n]
         statement = (
-            f"A continuous annuity pays at an annual rate of ${pmt} for {n} years "
-            f"at annual effective rate {i}. Find its present value "
-            f"(PV = PMT·(1−vⁿ)/δ). Round to 2 decimals."
+            f"A continuous annuity pays at an annual rate of {usd(pmt)} for {n} years at "
+            f"annual effective rate {pct(i)}. Find its present value. Round to 2 decimals."
         )
         extra = {"pmt": pmt, "i": i, "n": n}
     elif family == "increasing":
@@ -274,9 +277,9 @@ def gen_fm_annuity(ask: str, params: dict, seed: int) -> Problem:
         answer = pmt * (adue - n * (1 + i) ** -n) / i
         wrongs = [pmt * _apv(i, n), pmt * n * (n + 1) / 2, pmt * (n - _apv(i, n)) / i]
         statement = (
-            f"An increasing annuity-immediate pays {pmt}, 2·{pmt}, …, {n}·{pmt} at "
-            f"the end of years 1..{n} at rate {i}. Find its present value "
-            f"(PMT·(Ia)_n). Round to 2 decimals."
+            f"An annuity pays {usd(pmt)} at the end of year 1, {usd(2 * pmt)} at the end of "
+            f"year 2, and so on, rising by {usd(pmt)} each year for {n} years. At an annual "
+            f"effective rate of {pct(i)}, find its present value. Round to 2 decimals."
         )
         extra = {"pmt": pmt, "i": i, "n": n}
     elif family == "decreasing":
@@ -284,9 +287,9 @@ def gen_fm_annuity(ask: str, params: dict, seed: int) -> Problem:
         wrongs = [pmt * _apv(i, n), pmt * n * (n + 1) / 2,
                   pmt * (_apv(i, n) * (1 + i) - n * (1 + i) ** -n) / i]
         statement = (
-            f"A decreasing annuity-immediate pays {n}·{pmt}, …, 2·{pmt}, {pmt} at "
-            f"the end of years 1..{n} at rate {i}. Find its present value "
-            f"(PMT·(Da)_n). Round to 2 decimals."
+            f"An annuity pays {usd(n * pmt)} at the end of year 1. Each later payment is "
+            f"{usd(pmt)} smaller, and the last, at the end of year {n}, is {usd(pmt)}. At an "
+            f"annual effective rate of {pct(i)}, find its present value. Round to 2 decimals."
         )
         extra = {"pmt": pmt, "i": i, "n": n}
     elif family == "geometric":
@@ -295,9 +298,9 @@ def gen_fm_annuity(ask: str, params: dict, seed: int) -> Problem:
         answer = pmt * (1 - ratio ** n) / (i - g)
         wrongs = [pmt * _apv(i, n), pmt * (1 - ratio ** n) / (i + g), pmt * n]
         statement = (
-            f"An annuity-immediate first pays ${pmt} at the end of year 1, then "
-            f"grows {g} per year for {n} payments, at rate {i}. Find its present "
-            f"value. Round to 2 decimals."
+            f"An annuity makes {n} yearly payments. The first is {usd(pmt)} at the end of year "
+            f"1, and each later one is {pct(g)} larger than the one before. At an annual "
+            f"effective rate of {pct(i)}, find its present value. Round to 2 decimals."
         )
         extra = {"pmt": pmt, "i": i, "n": n, "g": g}
     elif family == "solve_term":
@@ -306,9 +309,9 @@ def gen_fm_annuity(ask: str, params: dict, seed: int) -> Problem:
         answer = -log(1 - loan * i / pmt) / log(1 + i)
         wrongs = [loan / pmt, loan * i / pmt, loan / (pmt - loan * i)]
         statement = (
-            f"A loan of ${loan} at annual effective rate {i} is repaid by level "
-            f"payments of ${pmt} at year-end. How many payments (n, possibly "
-            f"fractional) are needed? Round to 3 decimals."
+            f"A loan of {usd(loan)} at annual effective rate {pct(i)} is repaid by level "
+            f"payments of {usd(pmt)} at year-end. How many payments (n, possibly fractional) "
+            "are needed? Round to 3 decimals."
         )
         extra = {"loan": loan, "i": i, "pmt": pmt}
     else:
@@ -316,9 +319,8 @@ def gen_fm_annuity(ask: str, params: dict, seed: int) -> Problem:
         answer = loan * i / (1 - (1 + i) ** -n)
         wrongs = [loan / n, loan * i, loan * i / (1 - (1 + i) ** n)]
         statement = (
-            f"A loan of ${loan} is repaid with level annual payments over {n} "
-            f"years at annual effective rate {i}. Find the annual payment. "
-            f"Round to 2 decimals."
+            f"A loan of {usd(loan)} is repaid with level annual payments over {n} years at "
+            f"annual effective rate {pct(i)}. Find the annual payment. Round to 2 decimals."
         )
         family = "loan_payment"
         extra = {"loan": loan, "i": i, "n": n}
@@ -340,47 +342,50 @@ def gen_fm_loan(ask: str, params: dict, seed: int) -> Problem:
         answer = pmt * _apv(i, n - k)
         wrongs = [pmt * _apv(i, k), loan - pmt * k, pmt * (n - k)]
         statement = (
-            f"A ${loan} loan at rate {i} is repaid by {n} level year-end payments. "
-            f"Find the outstanding balance just after payment {k} (prospective: "
-            f"PMT·a_(n−k)). Round to 2 decimals."
+            f"A {usd(loan)} loan at an annual effective rate of {pct(i)} is repaid by {n} "
+            f"level year-end payments. Find the outstanding balance just after payment {k}. "
+            "Round to 2 decimals."
         )
         extra = {"loan": loan, "i": i, "n": n, "k": k}
     elif family == "balance_retrospective":
+        pmt = round(pmt, 2)
         answer = loan * (1 + i) ** k - pmt * _afv(i, k)
-        wrongs = [pmt * _apv(i, n - k), loan - pmt * k, loan * (1 + i) ** k]
+        wrongs = [loan - pmt * k, loan * (1 + i) ** k, (loan - pmt * k) * (1 + i) ** k]
         statement = (
-            f"A ${loan} loan at rate {i} is repaid by {n} level year-end payments. "
-            f"Find the outstanding balance just after payment {k} (retrospective: "
-            f"L(1+i)^k − PMT·s_k). Round to 2 decimals."
+            f"A {usd(loan)} loan at an annual effective rate of {pct(i)} is repaid by level "
+            f"year-end payments of {usd(pmt)}. Find the outstanding balance just after payment "
+            f"{k}. Round to 2 decimals."
         )
-        extra = {"loan": loan, "i": i, "n": n, "k": k}
+        extra = {"loan": loan, "i": i, "pmt": pmt, "k": k}
     elif family == "interest_portion":
         answer = pmt * (1 - (1 + i) ** -(n - k + 1))
         wrongs = [pmt * (1 + i) ** -(n - k + 1), pmt * i, i * loan]
         statement = (
-            f"A ${loan} loan at rate {i} is repaid by {n} level year-end payments. "
-            f"How much of payment {k} is interest "
-            f"(PMT·(1−v^(n−k+1)))? Round to 2 decimals."
+            f"A {usd(loan)} loan at an annual effective rate of {pct(i)} is repaid by {n} "
+            f"level year-end payments. How much of payment {k} is interest? Round to 2 "
+            "decimals."
         )
         extra = {"loan": loan, "i": i, "n": n, "k": k}
     elif family == "principal_portion":
         answer = pmt * (1 + i) ** -(n - k + 1)
         wrongs = [pmt * (1 - (1 + i) ** -(n - k + 1)), pmt / n, pmt * i]
         statement = (
-            f"A ${loan} loan at rate {i} is repaid by {n} level year-end payments. "
-            f"How much of payment {k} is principal "
-            f"(PMT·v^(n−k+1))? Round to 2 decimals."
+            f"A {usd(loan)} loan at an annual effective rate of {pct(i)} is repaid by {n} "
+            f"level year-end payments. How much of payment {k} is principal? Round to 2 "
+            "decimals."
         )
         extra = {"loan": loan, "i": i, "n": n, "k": k}
     elif family == "balloon":
-        r = round(pmt + float(rng.uniform(5, 50)), 2)   # over-payment -> drop final
+        # Paying a little extra each year makes the last payment 10 to 80% smaller.
+        extra_paid = float(rng.uniform(0.1, 0.8)) * pmt / (_afv(i, n - 1) * (1 + i))
+        r = round(pmt + extra_paid, 2)
         bal = loan * (1 + i) ** (n - 1) - r * _afv(i, n - 1)
         answer = bal * (1 + i)
         wrongs = [r, bal, r * (1 + i)]
         statement = (
-            f"A ${loan} loan at rate {i} is repaid by payments of ${r} for "
-            f"{n - 1} years, then a final (balloon/drop) payment at year {n} that "
-            f"clears the balance. Find that final payment. Round to 2 decimals."
+            f"A {usd(loan)} loan at an annual effective rate of {pct(i)} is repaid by payments "
+            f"of {usd(r)} for {n - 1} years, then a smaller final payment at the end of year "
+            f"{n} that clears the balance. Find that final payment. Round to 2 decimals."
         )
         extra = {"loan": loan, "i": i, "n": n, "r": r}
     else:
@@ -389,10 +394,10 @@ def gen_fm_loan(ask: str, params: dict, seed: int) -> Problem:
         answer = loan * i + deposit
         wrongs = [loan * i, deposit, loan * i + loan / n]
         statement = (
-            f"A ${loan} loan charges interest at {i}/year (paid annually). The "
-            f"borrower also funds a sinking fund earning {j} to repay the ${loan} "
-            f"principal in {n} years. Find the TOTAL annual outlay. "
-            f"Round to 2 decimals."
+            f"A {usd(loan)} loan charges interest at {pct(i)} a year, paid annually. The "
+            f"borrower also funds a sinking fund earning {pct(j)} to repay the {usd(loan)} "
+            f"principal in {n} years. Find the borrower's total payment each year. Round to 2 "
+            "decimals."
         )
         extra = {"loan": loan, "i": i, "j": j, "n": n}
 
@@ -415,9 +420,9 @@ def gen_fm_bond(ask: str, params: dict, seed: int) -> Problem:
         answer = price - c
         wrongs = [c - price, coupon * _apv(i, n), price]
         statement = (
-            f"A {n}-year bond, face ${face:.0f}, coupon rate {r}, redeemed at par, "
-            f"is priced at yield {i}. Find the premium (price − redemption); a "
-            f"negative value is a discount. Round to 2 decimals."
+            f"A {n}-year bond, face {usd(face)}, coupon rate {pct(r)}, redeemed at par, is "
+            f"priced at yield {pct(i)}. Find the premium (price − redemption); a negative "
+            "value is a discount. Round to 2 decimals."
         )
         extra = {"face": face, "r": r, "i": i, "n": n}
     elif family == "book_value":
@@ -425,9 +430,8 @@ def gen_fm_bond(ask: str, params: dict, seed: int) -> Problem:
         answer = coupon * _apv(i, n - t) + c * (1 + i) ** -(n - t)
         wrongs = [price, coupon * _apv(i, t) + c * (1 + i) ** -t, c]
         statement = (
-            f"A {n}-year bond, face ${face:.0f}, coupon rate {r}, par redemption, "
-            f"yield {i}. Find its book value just after coupon {t}. "
-            f"Round to 2 decimals."
+            f"A {n}-year bond, face {usd(face)}, coupon rate {pct(r)}, redeemed at par, yields "
+            f"{pct(i)}. Find its book value just after coupon {t}. Round to 2 decimals."
         )
         extra = {"face": face, "r": r, "i": i, "n": n, "t": t}
     elif family == "amort_premium":
@@ -436,9 +440,9 @@ def gen_fm_bond(ask: str, params: dict, seed: int) -> Problem:
         answer = coupon - i * bv_prev          # premium write-down in period t
         wrongs = [i * bv_prev, coupon, coupon - i * c]
         statement = (
-            f"A {n}-year bond, face ${face:.0f}, coupon rate {r}, par, yield {i}. "
-            f"Find the amortization of premium in coupon period {t} "
-            f"(coupon − yield·prior book value). Round to 2 decimals."
+            f"A {n}-year bond, face {usd(face)}, coupon rate {pct(r)}, redeemed at par, yields "
+            f"{pct(i)}. Find the amount of premium written down in coupon period {t}. A "
+            "negative value is a discount written up. Round to 2 decimals."
         )
         extra = {"face": face, "r": r, "i": i, "n": n, "t": t}
     elif family == "accumulated_reinvest":
@@ -446,9 +450,9 @@ def gen_fm_bond(ask: str, params: dict, seed: int) -> Problem:
         answer = coupon * _afv(j, n) + c
         wrongs = [coupon * _afv(i, n) + c, coupon * n + c, coupon * _afv(j, n)]
         statement = (
-            f"A {n}-year bond, face ${face:.0f}, coupon rate {r}, par. Coupons are "
-            f"reinvested at {j}. Find the total accumulated value at maturity "
-            f"(reinvested coupons + redemption). Round to 2 decimals."
+            f"A {n}-year bond, face {usd(face)}, coupon rate {pct(r)}, is redeemed at par. "
+            f"Coupons are reinvested at {pct(j)}. Find the total accumulated value at "
+            "maturity, including the redemption. Round to 2 decimals."
         )
         extra = {"face": face, "r": r, "j": j, "n": n}
     elif family == "callable_price":
@@ -459,18 +463,18 @@ def gen_fm_bond(ask: str, params: dict, seed: int) -> Problem:
         answer = min(p1, p2)
         wrongs = [max(p1, p2), (p1 + p2) / 2, c]
         statement = (
-            f"A bond, face ${face:.0f}, coupon rate {r}, par, is callable at year "
-            f"{n1} or year {n2}. To guarantee a yield of at least {i}, find the "
-            f"price (the minimum over call dates). Round to 2 decimals."
+            f"A bond, face {usd(face)}, coupon rate {pct(r)}, is callable at par at the end of "
+            f"year {n1} or year {n2}. Find the highest price that guarantees a yield of at "
+            f"least {pct(i)}. Round to 2 decimals."
         )
         extra = {"face": face, "r": r, "i": i, "n1": n1, "n2": n2}
     else:
         answer = price
         wrongs = [coupon * _apv(i, n) + c, coupon * n + c, c * (1 + i) ** -n]
         statement = (
-            f"A {n}-year bond has face/redemption ${face:.0f} and annual coupon "
-            f"rate {r}, priced to yield {i}. Find its price "
-            f"(coupons·a_n + redemption·vⁿ). Round to 2 decimals."
+            f"A {n}-year bond has a face and redemption value of {usd(face)} and an annual "
+            f"coupon rate of {pct(r)}, priced to yield {pct(i)}. Find its price. Round to 2 "
+            "decimals."
         )
         family = "price"
         extra = {"face": face, "r": r, "i": i, "n": n}
@@ -486,39 +490,41 @@ def gen_fm_yield(ask: str, params: dict, seed: int) -> Problem:
     if family == "dollar_weighted":
         a = round(float(rng.uniform(1000, 5000)), 2)
         dep = round(float(rng.uniform(500, 2000)), 2)   # deposit at mid-year
-        b = round(a + dep + float(rng.uniform(100, 800)), 2)
+        b = round((a + dep) * float(rng.uniform(1.02, 1.12)), 2)
         answer = (b - a - dep) / (a + 0.5 * dep)
         wrongs = [(b - a - dep) / a, (b - a) / a, (b - a - dep) / (a + dep)]
         statement = (
-            f"A fund starts the year at ${a}, receives a deposit of ${dep} at "
-            f"mid-year, and ends at ${b}. Find the dollar-weighted yield "
-            f"(simple-interest approximation). Round to 4 decimals."
+            f"A fund starts the year at {usd(a)}, receives a deposit of {usd(dep)} at "
+            f"mid-year, and ends at {usd(b)}. Find the dollar-weighted yield with simple "
+            "interest, as a decimal. Round to 4 decimals."
         )
         extra = {"a": a, "dep": dep, "b": b}
     elif family == "time_weighted":
         a = round(float(rng.uniform(1000, 3000)), 2)
-        mid = round(float(rng.uniform(1100, 3500)), 2)   # value just before deposit
+        mid = round(a * float(rng.uniform(0.95, 1.12)), 2)   # value just before deposit
         dep = round(float(rng.uniform(300, 1500)), 2)
         b = round((mid + dep) * float(rng.uniform(1.02, 1.12)), 2)
         answer = (mid / a) * (b / (mid + dep)) - 1
         wrongs = [(b - a - dep) / a, b / a - 1, (mid / a) * (b / mid) - 1]
         statement = (
-            f"A fund is ${a} at time 0, grows to ${mid} just before a ${dep} "
-            f"deposit at mid-year, and ends the year at ${b}. Find the "
-            f"time-weighted yield. Round to 4 decimals."
+            f"A fund is {usd(a)} at time 0, grows to {usd(mid)} just before a {usd(dep)} "
+            f"deposit at mid-year, and ends the year at {usd(b)}. Find the time-weighted "
+            "yield, as a decimal. Round to 4 decimals."
         )
         extra = {"a": a, "mid": mid, "dep": dep, "b": b}
     else:
         p = round(float(rng.uniform(2000, 6000)), 2)
-        c1 = round(float(rng.uniform(500, 2500)), 2)
-        c2 = round(float(rng.uniform(500, 2500)), 2)
-        c3 = round(p * float(rng.uniform(0.6, 1.2)), 2)
+        c1 = round(p * float(rng.uniform(0.2, 0.4)), 2)
+        c2 = round(p * float(rng.uniform(0.2, 0.4)), 2)
+        rate = float(rng.uniform(0.03, 0.12))
+        c3 = round(((p * (1 + rate) - c1) * (1 + rate) - c2) * (1 + rate), 2)
         cfs = [-p, c1, c2, c3]
         answer = _irr(cfs)
-        wrongs = [(c1 + c2 + c3 - p) / p, answer + 0.02, answer / 2]
+        gain = (c1 + c2 + c3 - p) / p
+        wrongs = [gain, gain / 3, (1 + gain) ** (1 / 3) - 1]
         statement = (
-            f"An investment of ${p} returns ${c1}, ${c2}, ${c3} at the ends of "
-            f"years 1, 2, 3. Find the yield rate (IRR). Round to 4 decimals."
+            f"An investment of {usd(p)} returns {usd(c1)}, {usd(c2)}, {usd(c3)} at the ends of "
+            "years 1, 2, 3. Find the yield rate, as a decimal. Round to 4 decimals."
         )
         family = "irr"
         extra = {"cfs": cfs}
@@ -543,9 +549,9 @@ def gen_fm_termstructure(ask: str, params: dict, seed: int) -> Problem:
             sum(c * (1 + s) ** (t + 1) for t, (c, s) in enumerate(pairs)),
         ]
         statement = (
-            f"Annual spot rates are s₁={spots[0]}, s₂={spots[1]}, s₃={spots[2]}. "
-            f"Cash flows ${cfs[0]}, ${cfs[1]}, ${cfs[2]} arrive at the ends of "
-            f"years 1, 2, 3. Find the present value. Round to 2 decimals."
+            f"Annual spot rates are s₁ = {pct(spots[0])}, s₂ = {pct(spots[1])}, s₃ = "
+            f"{pct(spots[2])}. Cash flows {usd(cfs[0])}, {usd(cfs[1])}, {usd(cfs[2])} arrive "
+            "at the ends of years 1, 2, 3. Find the present value. Round to 2 decimals."
         )
         extra = {"spots": spots, "cfs": cfs}
     else:
@@ -554,9 +560,8 @@ def gen_fm_termstructure(ask: str, params: dict, seed: int) -> Problem:
         answer = (1 + s2) ** 2 / (1 + s1) - 1
         wrongs = [s2 - s1, (s1 + s2) / 2, (1 + s2) / (1 + s1) - 1]
         statement = (
-            f"The 1-year spot rate is {s1} and the 2-year spot rate is {s2}. Find "
-            f"the 1-year forward rate one year from now "
-            f"(f = (1+s₂)²/(1+s₁) − 1). Round to 4 decimals."
+            f"The 1-year spot rate is {pct(s1)} and the 2-year spot rate is {pct(s2)}. Find "
+            "the 1-year forward rate one year from now, as a decimal. Round to 4 decimals."
         )
         extra = {"s1": s1, "s2": s2}
 
@@ -579,24 +584,24 @@ def gen_fm_duration(ask: str, params: dict, seed: int) -> Problem:
     if family == "modified":
         answer = mac / (1 + i)
         wrongs = [mac, mac * (1 + i), price]
-        label = "modified duration (Macaulay / (1+i))"
+        label = "modified duration"
     elif family == "convexity":
         conv = sum(t * (t + 1) * c * v ** (t + 2)
                    for c, t in zip(cfs, times, strict=True))
         answer = conv / price
         wrongs = [mac, mac / (1 + i), price]
-        label = "convexity (Σ t(t+1)·CFₜ·v^(t+2) / P)"
+        label = "convexity"
     elif family == "pv_change":
         di = round(float(rng.choice([0.01, -0.01, 0.005])), 3)
         moddur = mac / (1 + i)
         answer = -price * moddur * di
         wrongs = [-price * mac * di, price * moddur * di, -moddur * di]
-        label = None
+        move = "rises" if di > 0 else "falls"
         statement = (
-            f"A cash flow stream pays ${cfs[0]}, ${cfs[1]}, ${cfs[2]}, ${cfs[3]} at "
-            f"the ends of years 1-4, valued at yield {i}. Estimate the change in "
-            f"present value if the yield rises by {di} "
-            f"(ΔP ≈ −P·ModDur·Δi). Round to 2 decimals."
+            f"A cash flow stream pays {usd(cfs[0])}, {usd(cfs[1])}, {usd(cfs[2])}, "
+            f"{usd(cfs[3])} at the ends of years 1-4, valued at yield {pct(i)}. Estimate the "
+            f"change in present value if the yield {move} by {abs(di) * 10000:.0f} basis "
+            "points, using modified duration only. Round to 2 decimals."
         )
         extra = {"i": i, "cfs": cfs, "di": di}
         return _result("fm_duration", family, statement, answer, wrongs, extra,
@@ -605,12 +610,12 @@ def gen_fm_duration(ask: str, params: dict, seed: int) -> Problem:
         answer = mac
         undisc = sum(t * c for t, c in zip(times, cfs, strict=True)) / sum(cfs)
         wrongs = [mac / (1 + i), price, undisc]
-        label = "Macaulay duration (Σ t·PVₜ / Σ PVₜ)"
+        label = "Macaulay duration"
 
     statement = (
-        f"A cash flow stream pays ${cfs[0]}, ${cfs[1]}, ${cfs[2]}, ${cfs[3]} at the "
-        f"ends of years 1-4, valued at annual effective yield {i}. Find the "
+        f"A cash flow stream pays {usd(cfs[0])}, {usd(cfs[1])}, {usd(cfs[2])}, {usd(cfs[3])} "
+        f"at the ends of years 1-4, valued at annual effective yield {pct(i)}. Find the "
         f"{label}. Round to 4 decimals."
-    )
+        )
     extra = {"i": i, "cfs": cfs}
     return _result("fm_duration", family, statement, answer, wrongs, extra, seed, rng)

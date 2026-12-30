@@ -30,6 +30,14 @@ Topics that unlock the most other topics come first. In the last month the app a
 
 Readiness is shown as the score you would get today: accuracy times current retention for each topic, weighted by how much it counts on the exam. Topics you haven't studied count as a one in five guess.
 
+## Mock exams
+
+A mock exam has the real number of questions, options and minutes, and its topics follow the syllabus weights. The server keeps the clock and the answers, so a refresh loses nothing, and the right answers are not sent to the page until the exam is over.
+
+The wrong options come from known wrong methods where there are some. The place of the right answer is picked first. An early version put the other options evenly around it, and the middle one was right 39% of the time.
+
+A mock exam does not change the projected score. It is there to check it, so the result shows the two side by side. Topics you missed come back in the next study session.
+
 ## Study gate
 
 On Linux with X11, `python -m engine.cli.gate` can block the desktop until the day's correct answers are done. It runs without root, and it always lets go if something breaks. It doesn't work on Wayland.

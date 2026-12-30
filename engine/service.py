@@ -11,7 +11,7 @@ from engine.db import dao
 from engine.db.dao import Concept
 from engine.feedback.solve import worked_solution
 from engine.generation.base import generate, pick_ask, random_seed
-from engine.grading import derive_grade, grade_answer
+from engine.grading import derive_grade, format_answer, grade_answer, typed_tolerance
 from engine.recall.cards import as_question
 
 LETTERS = ["a", "b", "c", "d"]
@@ -42,6 +42,8 @@ class StudyItem:
     #: Options offered; 0 for free response. Logged so the guessing correction
     #: knows how much of a correct answer could have been luck.
     choices_n: int = 0
+    #: What the known wrong methods give, so a near miss is not taken for the right answer.
+    mistakes: tuple[float, ...] = ()
 
 
 def stage_for_concept(concept: Concept, reach: int | None = None) -> str:
@@ -113,10 +115,11 @@ def build_item(
         return StudyItem(
             concept.id, concept.name, concept.subject, reason,
             f"{spec['kind']}:{ask}", problem.statement, choices,
-            f"{problem.correct_answer:.3f}",
+            format_answer(problem.correct_answer),
             explain, seed, problem.params,
             theory=concept.theory_md, tolerance=problem.tolerance,
             stage=stage, example=example, example_statement=example_statement,
+            mistakes=problem.mistakes,
         )
     question = as_question(concept, rng)
     # A recall card has no steps to show, so its study item is just the answer. It skips
@@ -145,12 +148,17 @@ def _example_for(
         return list(explain), ""
     if stage != teaching.PAIRED:
         return [], ""
-    sibling = generate(spec["kind"], ask, spec["params"], random_seed())
+    for _ in range(20):
+        sibling = generate(spec["kind"], ask, spec["params"], random_seed())
+        if sibling.statement != problem.statement:
+            break
+    else:
+        return [], ""  # some topics have few variants, and the same question would show its answer
     worked = sibling.explain or worked_solution(spec["kind"], ask, sibling.params)
     if not worked:
         return [], ""
     return (
-        [*worked, f"Answer: {sibling.correct_answer:.3f}"],
+        [*worked, f"Answer: {format_answer(sibling.correct_answer)}"],
         sibling.statement,
     )
 
@@ -212,14 +220,13 @@ def is_correct(answer: str, item: StudyItem) -> bool:
         return item.choices[LETTERS.index(answer.lower())] == item.correct
     tolerance = item.tolerance
     if not item.choices:
-        # Typed free response: the key is rounded to 3 decimals, and the learner may
-        # round differently, so widen to a relative tolerance around the true value.
+        # The learner may round differently from the key.
         from engine.config import TYPED_REL_TOLERANCE
-        try:
-            tolerance = max(tolerance, abs(float(item.correct)) * TYPED_REL_TOLERANCE)
-        except ValueError:
-            pass
-    return grade_answer(answer, item.correct, tolerance)
+        tolerance = typed_tolerance(
+            item.correct, tolerance, TYPED_REL_TOLERANCE,
+            rounded="round" in item.question.lower(),
+        )
+    return grade_answer(answer, item.correct, tolerance, item.mistakes)
 
 
 @dataclass

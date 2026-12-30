@@ -245,6 +245,9 @@ function Summary({
   );
 }
 
+// Focusing normally would scroll the question off the screen.
+const focusInPlace = (input: HTMLInputElement | null) => input?.focus({ preventScroll: true });
+
 export default function StudyView({
   initialScope = "global",
   lockScope = false,
@@ -275,6 +278,8 @@ export default function StudyView({
   const activeTime = useActiveElapsed(!!feedback);
   const restartRef = useRef<(s: string) => void>(() => {});
   const advanceTimer = useRef<number | null>(null);
+  // Set while an answer is being graded, so a second key press is not sent as a second answer.
+  const grading = useRef(false);
 
   useEffect(() => {
     api.subjects().then(setSubjects).catch(() => {});
@@ -355,7 +360,8 @@ export default function StudyView({
   );
 
   const choose = async (choice: string) => {
-    if (feedback || !item?.item_id || sessionId === null) return;
+    if (feedback || grading.current || !item?.item_id || sessionId === null) return;
+    grading.current = true;
     setSelected(choice);
     try {
       const res = await api.answer(
@@ -374,13 +380,19 @@ export default function StudyView({
       // The server restarted and lost this item, so fetch the next one.
       if (String(e).includes("404")) loadNext(sessionId);
       else setError(String(e));
+    } finally {
+      grading.current = false;
     }
   };
 
   // Keys: a-d or 1-4 to answer, Enter to continue.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.target instanceof HTMLInputElement) return;
+      // Leave typing, the subject menu and shortcuts like Ctrl+C alone.
+      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement) return;
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      // Enter on a focused button already presses it.
+      if (e.key === "Enter" && e.target instanceof HTMLButtonElement) return;
       if (feedback) {
         // Enter should not skip the question about which step went wrong.
         if (feedback.ask_reflection && !reflected) return;
@@ -482,6 +494,8 @@ export default function StudyView({
           className="bell"
           onClick={toggleAutoAdvance}
           title="Auto-advance after a correct answer"
+          aria-label="Auto-advance after a correct answer"
+          aria-pressed={autoAdvance}
         >
           {autoAdvance ? "⏩" : "⏸"}
         </button>
@@ -539,11 +553,11 @@ export default function StudyView({
             if (!feedback && typed.trim()) choose(typed.trim());
           }}
         >
-          <div className="muted small">Type your answer:</div>
+          <div className="muted small">Type your answer. 0.375, 3/8 and 37.5% all work.</div>
           <input
-            autoFocus
-            inputMode="decimal"
+            ref={focusInPlace}
             placeholder="Your answer…"
+            aria-label="Your answer"
             value={typed}
             disabled={!!feedback}
             onChange={(e) => setTyped(e.target.value)}
@@ -566,7 +580,7 @@ export default function StudyView({
 
       {feedback && (
         <div className="feedback">
-          <div className={feedback.is_correct ? "verdict ok" : "verdict bad"}>
+          <div role="status" className={feedback.is_correct ? "verdict ok" : "verdict bad"}>
             {feedback.is_correct ? "✓ Correct" : `✗ Incorrect; ${feedback.correct_answer}`}
             {" · "}
             {feedback.label}

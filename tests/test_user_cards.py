@@ -46,6 +46,13 @@ class TestDao:
         assert dao.pending_retries() == []
         assert dao.get_concept(cid) is None
 
+    def test_a_hidden_card_can_be_deleted(self, db):
+        for hide in (dao.bury_concept, dao.suspend_concept):
+            cid = dao.create_user_card("diffeq", "Q?", "yes", ["no"])
+            hide(cid)
+            assert dao.delete_user_card(cid) is True
+            assert cid not in dao.suppressed_concept_ids()
+
 
 class TestApi:
     def test_create_and_list(self, db):

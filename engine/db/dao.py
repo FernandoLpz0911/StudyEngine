@@ -101,7 +101,7 @@ def count_unseen_concepts(subject: str) -> int:
             """
             SELECT COUNT(*) AS n FROM concept c
             LEFT JOIN card_state cs ON cs.concept_id = c.id
-            WHERE c.subject = ? AND COALESCE(cs.reps, 0) = 0
+            WHERE c.subject = ? AND c.retired = 0 AND COALESCE(cs.reps, 0) = 0
             """,
             (subject,),
         ).fetchone()
@@ -112,7 +112,7 @@ def get_concepts(subject: str) -> list[Concept]:
     """All concepts for a subject, each with its prerequisite list."""
     with get_connection() as conn:
         rows = conn.execute(
-            "SELECT * FROM concept WHERE subject = ? ORDER BY id", (subject,)
+            "SELECT * FROM concept WHERE subject = ? AND retired = 0 ORDER BY id", (subject,)
         ).fetchall()
         prereq_rows = conn.execute("SELECT * FROM concept_prereq").fetchall()
 
@@ -138,7 +138,9 @@ def get_concept(concept_id: str) -> Concept | None:
 def list_subjects() -> list[str]:
     """Distinct subjects present in the database."""
     with get_connection() as conn:
-        rows = conn.execute("SELECT DISTINCT subject FROM concept ORDER BY subject").fetchall()
+        rows = conn.execute(
+            "SELECT DISTINCT subject FROM concept WHERE retired = 0 ORDER BY subject"
+        ).fetchall()
     return [r["subject"] for r in rows]
 
 
@@ -513,7 +515,10 @@ def delete_user_card(concept_id: str) -> bool:
         if not exists:
             return False
         # Owner deletes their own card: its study history goes with it (FK order).
-        for table in ("interaction", "card_state", "mnemonic", "pending_retry"):
+        for table in (
+            "reflection", "interaction", "card_state", "mnemonic", "pending_retry",
+            "concept_suppression",
+        ):
             conn.execute(f"DELETE FROM {table} WHERE concept_id = ?", (concept_id,))
         conn.execute("DELETE FROM concept_prereq WHERE concept_id = ?", (concept_id,))
         conn.execute("DELETE FROM concept WHERE id = ?", (concept_id,))
@@ -574,7 +579,8 @@ def suppressed_concept_ids(today: date | None = None) -> set[str]:
     today = (today or _local_today()).isoformat()
     with get_connection() as conn:
         rows = conn.execute(
-            "SELECT concept_id FROM concept_suppression WHERE until IS NULL OR until > ?",
+            "SELECT concept_id FROM concept_suppression WHERE until IS NULL OR until > ? "
+            "UNION SELECT id FROM concept WHERE retired = 1",
             (today,),
         ).fetchall()
     return {r["concept_id"] for r in rows}
@@ -707,13 +713,14 @@ def count_answered_interactions() -> int:
 
 
 def total_xp() -> int:
-    """Lifetime XP: each correct answer scores its FSRS grade times the concept's exam weight."""
+    """Lifetime XP: each correct answer given without help scores its FSRS grade times the
+    concept's exam weight, the same as in a session."""
     with get_connection() as conn:
         row = conn.execute(
             """
             SELECT COALESCE(SUM(i.grade * COALESCE(c.exam_weight, 1)), 0) AS xp
             FROM interaction i JOIN concept c ON c.id = i.concept_id
-            WHERE i.is_correct = 1
+            WHERE i.is_correct = 1 AND i.aided = 0
             """
         ).fetchone()
     return (int(row["xp"]) if row else 0) + quest_bonus_xp()
@@ -946,11 +953,13 @@ def count_bails_since(days: int, now: datetime | None = None) -> int:
 
 
 def today_interactions(today: date | None = None) -> list[dict]:
-    """Today's graded answers as (subject, is_correct, elapsed_ms); quest fuel."""
+    """Today's graded answers as (subject, is_correct, elapsed_ms) for the quests. An answer
+    given with help counts as answered, but not as correct."""
     start, end = local_day_bounds(today or _local_today())
     with get_connection() as conn:
         rows = conn.execute(
-            "SELECT subject, is_correct, COALESCE(elapsed_ms, 0) AS elapsed_ms "
+            "SELECT subject, (is_correct AND NOT aided) AS is_correct, "
+            "COALESCE(elapsed_ms, 0) AS elapsed_ms "
             "FROM interaction "
             "WHERE is_correct IS NOT NULL AND answered_at >= ? AND answered_at < ?",
             (start, end),
@@ -992,7 +1001,7 @@ def leeches() -> list[dict]:
         rows = conn.execute(
             "SELECT cs.concept_id AS id, c.name AS name, c.subject AS subject, "
             "cs.lapses AS lapses FROM card_state cs JOIN concept c ON c.id = cs.concept_id "
-            "WHERE cs.lapses >= ? ORDER BY cs.lapses DESC",
+            "WHERE cs.lapses >= ? AND c.retired = 0 ORDER BY cs.lapses DESC",
             (LEECH_LAPSES,),
         ).fetchall()
     return [dict(r) for r in rows]
@@ -1008,7 +1017,8 @@ def get_lapses(concept_id: str) -> int:
 
 
 def record_baselines(today: date | None = None) -> dict:
-    """Personal bests to beat, read once per session.
+    """Personal bests to beat, read once per session. Speed and runs only count bare items
+    answered without help, like RecordTracker does.
 
     best_day leaves out today so the record fires when it is passed. The local day is stored so
     a session that crosses midnight can refresh.
@@ -1019,10 +1029,11 @@ def record_baselines(today: date | None = None) -> dict:
     with get_connection() as conn:
         fastest = conn.execute(
             "SELECT MIN(elapsed_ms) AS ms FROM interaction "
-            "WHERE is_correct = 1 AND elapsed_ms > 0"
+            f"WHERE is_correct = 1 AND elapsed_ms > 0 AND {MEASURED}"
         ).fetchone()["ms"]
         seq = conn.execute(
-            "SELECT is_correct FROM interaction WHERE is_correct IS NOT NULL ORDER BY id"
+            f"SELECT is_correct FROM interaction WHERE is_correct IS NOT NULL AND {MEASURED} "
+            "ORDER BY id"
         ).fetchall()
     run = longest = 0
     for r in seq:
@@ -1040,14 +1051,15 @@ def record_baselines(today: date | None = None) -> dict:
 
 
 def personal_bests() -> dict:
-    """Fastest correct answer, best single day, and longest-ever correct run."""
+    """Fastest correct answer, best single day, and longest correct run, without help."""
     with get_connection() as conn:
         fastest = conn.execute(
             "SELECT MIN(elapsed_ms) AS ms FROM interaction "
-            "WHERE is_correct = 1 AND elapsed_ms > 0"
+            f"WHERE is_correct = 1 AND elapsed_ms > 0 AND {MEASURED}"
         ).fetchone()["ms"]
         seq = conn.execute(
-            "SELECT is_correct FROM interaction WHERE is_correct IS NOT NULL ORDER BY id"
+            f"SELECT is_correct FROM interaction WHERE is_correct IS NOT NULL AND {MEASURED} "
+            "ORDER BY id"
         ).fetchall()
     run = best = 0
     for r in seq:
@@ -1081,7 +1093,8 @@ def due_count() -> int:
 
 def graded_reviews() -> list[tuple[str, int, str, int]]:
     """Every graded answer as (concept_id, grade, answered_at, elapsed_ms), oldest first, for
-    fitting FSRS weights. Drills are left out because the card was not due.
+    fitting FSRS weights. Drills are left out because the card was not due, and study trials
+    because they never touch the schedule.
     """
     with get_connection() as conn:
         rows = conn.execute(
@@ -1090,6 +1103,7 @@ def graded_reviews() -> list[tuple[str, int, str, int]]:
             FROM interaction
             WHERE grade IS NOT NULL AND answered_at IS NOT NULL
               AND (reason IS NULL OR reason != 'drill')
+              AND stage != 'study'
             ORDER BY answered_at
             """
         ).fetchall()

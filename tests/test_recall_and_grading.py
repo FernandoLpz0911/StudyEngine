@@ -1,9 +1,10 @@
 """Objective grading: answer checking, time-derived FSRS grade, recall MC items."""
 import numpy as np
+import pytest
 
 from engine import config, service
 from engine.db import dao
-from engine.grading import derive_grade, grade_answer
+from engine.grading import derive_grade, format_answer, grade_answer, typed_tolerance
 from engine.recall.cards import as_question
 
 
@@ -93,3 +94,31 @@ class TestRecallQuestion:
         concept = dao.get_concept("proofs.induction")
         q = as_question(concept, rng)
         assert q.correct == concept.card_answer
+
+
+class TestTypedAnswers:
+    @pytest.mark.parametrize("typed, key", [
+        ("1,234.56", "1234.560"), ("$1,234.56", "1234.560"), ("3/8", "0.375"),
+        ("37.5%", "0.375"), ("5.25%", "5.250"), ("-1/4", "-0.250"), ("−0.25", "-0.250"),
+    ])
+    def test_other_ways_to_write_a_number(self, typed, key):
+        assert grade_answer(typed, key, 1e-3)
+
+    @pytest.mark.parametrize("typed", ["1/0", "3/8/2", "1,23", "%", "$", "nan", "3/7"])
+    def test_what_is_still_wrong(self, typed):
+        assert not grade_answer(typed, "0.375", 1e-3)
+
+    @pytest.mark.parametrize("value, text", [
+        (2.0, "2.000"), (0.0424, "0.0424"), (0.0004, "0.0004"), (1234.56, "1234.560"),
+        (0.0, "0.000"), (1 / 3, "0.333333"),
+    ])
+    def test_the_key_keeps_the_decimals_the_question_asks_for(self, value, text):
+        assert format_answer(value) == text
+
+    @pytest.mark.parametrize("typed, key, right", [
+        ("0", "0.0004", False), ("0.0004", "0.0004", True), ("0.00042", "0.0004", True),
+        ("0.001", "0.0004", False), ("0.0025", "0.002", True), ("0", "0.002", False),
+        ("-0.002", "0.002", False), ("0.42", "0.424", True), ("0", "0.000", True),
+    ])
+    def test_small_answers_need_a_real_value(self, typed, key, right):
+        assert grade_answer(typed, key, typed_tolerance(key, 1e-3, 0.01)) is right

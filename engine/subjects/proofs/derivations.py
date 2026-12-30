@@ -274,9 +274,9 @@ def _intersection(p: dict, ans: float) -> list[str]:
 def _difference(p: dict, ans: float) -> list[str]:
     b, inter = p["b"], p["inter"]
     return [
-        "A \\ B keeps what is in A and not in B.",
-        "Every element of A is either shared with B or not, so |A| splits into "
-        "|A ∩ B| and |A \\ B|.",
+        "B − A keeps what is in B and not in A.",
+        "Every element of B is either shared with A or not, so |B| splits into "
+        "|A ∩ B| and |B − A|.",
         f"{b} − {inter} = {num(ans)}",
     ]
 

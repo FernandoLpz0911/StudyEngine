@@ -241,9 +241,10 @@ def gen_counting_prob(ask: str, ranges: dict, seed: int) -> Problem:
         favorable = int(rng.integers(1, 4))
         total = perm(n, r)
         ans = round(favorable / total, 4)
+        wins = "wins" if favorable == 1 else "win"
         stmt = (
-            f"Arrange {r} items chosen from {n} in a row. "
-            f"Find the probability of {favorable} specific arrangement(s)."
+            f"{r} items are chosen at random from {n} different ones and put in a row. "
+            f"{favorable} of the possible rows {wins}. Find the probability of a win."
         )
         wrongs = [round(favorable / comb(n, r), 4), round(1 / comb(n, r), 4),
                   round(favorable / factorial(n), 4)]

@@ -5,14 +5,17 @@ Every endpoint calls the same code as the CLI, through engine.service.
 from __future__ import annotations
 
 from contextlib import asynccontextmanager
+from ipaddress import ip_address
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from fastapi import APIRouter, FastAPI, HTTPException, Request
-from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 import engine.subjects  # noqa: F401  (registers generators + solvers)
+from engine import mock
 from engine.analytics.readiness import (
     concept_mastery,
     overall_progress,
@@ -39,9 +42,37 @@ async def _lifespan(_app: FastAPI):
 
 
 app = FastAPI(title="StudyEngine API", lifespan=_lifespan)
-app.add_middleware(
-    CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"]
-)
+
+
+def _is_own_page(request: Request) -> bool:
+    """Whether a request comes from the app's own page, or from no page at all, like curl.
+
+    There is no sign-in, so without this any website open in the browser could change the data.
+    """
+    if request.headers.get("sec-fetch-site") == "cross-site":
+        return False
+    origin = request.headers.get("origin")
+    if origin is None:
+        return True
+    page = urlsplit(origin)
+    if page.netloc != request.headers.get("host"):
+        return False
+    # A website can point its own name at this computer, but not localhost or a plain address.
+    if page.hostname == "localhost":
+        return True
+    try:
+        ip_address(page.hostname or "")
+    except ValueError:
+        return False
+    return True
+
+
+@app.middleware("http")
+async def refuse_other_sites(request: Request, call_next):
+    if request.url.path.startswith("/api") and not _is_own_page(request):
+        return JSONResponse({"detail": "Only the app's own page can do this."}, 403)
+    return await call_next(request)
+
 
 # All JSON endpoints live under /api; the built frontend (mounted at the end of
 # this module) is served from / so one process serves the whole app.
@@ -82,6 +113,16 @@ class SettingIn(BaseModel):
 class ExamDateIn(BaseModel):
     subject: str
     date: str | None = None  # ISO YYYY-MM-DD, or null to clear
+
+
+class MockIn(BaseModel):
+    subject: str
+
+
+class MockAnswerIn(BaseModel):
+    choice: int | None = None
+    flagged: bool = False
+    seconds: int = 0
 
 
 class CardIn(BaseModel):
@@ -187,7 +228,7 @@ def submit_answer(body: AnswerIn) -> dict:
         raise HTTPException(404, "unknown session")
     item = loop.items.get(body.item_id)
     if item is None:
-        # Served before a restart: the built item is gone, so it can't be graded.
+        # Already answered, or served before a restart, so it can't be graded.
         # The client just asks for the next item on the same (rebuilt) session.
         raise HTTPException(404, "unknown item for this session")
 
@@ -453,6 +494,69 @@ def subject_progress(subject: str) -> dict:
     if subject not in SUBJECTS:
         raise HTTPException(404, f"unknown subject '{subject}'")
     return subject_readiness(subject)
+
+
+def _mock_json(exam_id: int) -> dict:
+    try:
+        exam = mock.view(exam_id)
+    except KeyError as exc:
+        raise HTTPException(404, "unknown exam") from exc
+    for question in exam["questions"]:
+        question["question"] = latexify(question["question"])
+        question["steps"] = [latexify(step) for step in question.get("steps", [])]
+    return exam
+
+
+@api.get("/mock")
+def list_mocks() -> dict:
+    """The exams on offer, the one that is running, and earlier results."""
+    return {
+        "formats": [
+            {
+                "subject": key, "title": SUBJECTS[key].title,
+                "questions": f.questions, "minutes": f.minutes,
+            }
+            for key, f in mock.FORMATS.items()
+        ],
+        "open": mock.open_exam(),
+        "history": mock.history(),
+    }
+
+
+@api.post("/mock")
+def start_mock(body: MockIn) -> dict:
+    if body.subject not in mock.FORMATS:
+        raise HTTPException(422, f"no mock exam for '{body.subject}'")
+    if mock.open_exam() is not None:
+        raise HTTPException(409, "another exam is still running")
+    return _mock_json(mock.start(body.subject))
+
+
+@api.get("/mock/{exam_id}")
+def get_mock(exam_id: int) -> dict:
+    return _mock_json(exam_id)
+
+
+@api.post("/mock/{exam_id}/answers/{position}")
+def answer_mock(exam_id: int, position: int, body: MockAnswerIn) -> dict:
+    try:
+        mock.save_answer(exam_id, position, body.choice, body.flagged, body.seconds)
+    except KeyError as exc:
+        raise HTTPException(404, "unknown question") from exc
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    except mock.ExamOver as exc:
+        raise HTTPException(409, "this exam is over") from exc
+    return {"ok": True}
+
+
+@api.post("/mock/{exam_id}/finish")
+def finish_mock(exam_id: int) -> dict:
+    try:
+        mock.finish(exam_id)
+    except KeyError as exc:
+        raise HTTPException(404, "unknown exam") from exc
+    return _mock_json(exam_id)
 
 
 app.include_router(api)

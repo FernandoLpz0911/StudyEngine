@@ -489,13 +489,17 @@ def _impulse(p: dict, ans: float) -> list[str]:
 @DERIVATIONS.register("euler_method", "two_step")
 def _euler(p: dict, ans: float) -> list[str]:
     a, b, y0, h = p["a"], p["b"], p["y0"], p["h"]
+    slope0 = b * y0
+    y1 = y0 + h * slope0
+    slope1 = a * h + b * y1
     return [
-        f"For y' = {num(a)}y {signed(b)}, Euler follows the tangent for one step "
-        f"and re-reads the slope there.",
-        f"  y_(n+1) = y_n + h·f(t_n, y_n),  h = {num(h)}",
-        f"Step 1 from y₀ = {num(y0)}, then step 2 from the result.",
-        f"After two steps: {num(ans)}",
-        "The error per step is O(h²), which is why halving h roughly quarters it.",
+        f"Euler follows the slope y' = {num(a)}x {signed(b)}y for one step of h = {num(h)}, "
+        f"then reads the slope again at the new point.",
+        f"Slope at (0, {num(y0)}): {num(a)}·0 {signed(b)}·{num(y0)} = {num(slope0)}",
+        f"y₁ = {num(y0)} + {num(h)}·({num(slope0)}) = {num(y1)}",
+        f"Slope at ({num(h)}, {num(y1)}): {num(a)}·{num(h)} {signed(b)}·{num(y1)} = {num(slope1)}",
+        f"y₂ = {num(y1)} + {num(h)}·({num(slope1)}) = {num(ans)}",
+        "The error of one step is about h², so halving h roughly halves the total error.",
     ]
 
 

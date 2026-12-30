@@ -34,6 +34,9 @@ The first run needs [Node](https://nodejs.org) to build the web page. Pick a sub
 Besides the study page there is a dashboard with your readiness per subject, a map of every topic, and
 a page for exploring probability distributions.
 
+Exam P and Exam FM also have timed mock exams with 30 questions in the real format. The result shows your
+score by topic next to the score the app expected from you.
+
 ## Subjects
 
 - `diffeq`: MATH 220 Differential Equations
@@ -59,6 +62,9 @@ python -m engine.cli.dashboard                  # readiness per subject
 Edit `data/subjects/<key>/concept_graph.seed.json`. Each concept is a generator or a recall card, with
 optional `prerequisites` and `exam_weight`. Your review history is kept when it reloads.
 
+A topic you remove from the file disappears from the app, and its
+old answers stay in the database.
+
 For a new subject with generated problems, add a folder in `engine/subjects/`. `databases` is a good one to
 copy.
 
@@ -72,6 +78,7 @@ cd frontend && npm install && npm run dev       # http://localhost:5173
 ```bash
 pytest
 ruff check engine tests
+cd frontend && npm test
 ```
 
 There is also an optional PyTorch model that predicts which topics you would get wrong. Install

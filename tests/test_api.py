@@ -55,6 +55,18 @@ class TestStudyLoop:
             assert res["steps"]
             assert res["ask_mnemonic"] is True
 
+    def test_the_same_answer_sent_twice_counts_once(self, db):
+        with _client() as client:
+            sid = client.post(
+                "/api/session", json={"scope": "diffeq"}
+            ).json()["session_id"]
+            nxt = client.get(f"/api/session/{sid}/next").json()
+            body = {"session_id": sid, "item_id": nxt["item_id"],
+                    "answer": "x", "elapsed_ms": 1000}
+            assert client.post("/api/answer", json=body).status_code == 200
+            assert client.post("/api/answer", json=body).status_code == 404
+            assert client.get("/api/stats").json()["answered_today"] == 1
+
     def test_unknown_session_404(self, db):
         with _client() as client:
             assert client.get("/api/session/99999/next").status_code == 404

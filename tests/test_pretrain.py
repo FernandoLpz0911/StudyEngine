@@ -20,6 +20,7 @@ def _write_checkpoint(path, *, pretrained: bool, val_auc: float) -> None:
     torch.save(
         {
             "epoch": -1, "val_auc": val_auc, "n_concepts": m,
+            "concepts": list(load_index()),
             "hidden": 8, "layers": 1, "dropout": 0.2,
             "n_features": N_DKT_FEATURES, "pretrained": pretrained,
             "model_state": DKT(m, hidden=8, n_features=N_DKT_FEATURES).state_dict(),
@@ -45,6 +46,19 @@ class TestActivationGate:
         monkeypatch.setattr("engine.config.DKT_MIN_AUC", 0.5)
         assert dao.count_answered_interactions() == 0
         assert infer_mod.dkt_is_active() is True
+
+    def test_a_model_trained_on_other_topics_is_not_used(self, db, tmp_path, monkeypatch):
+        ckpt = tmp_path / "dkt.pt"
+        _write_checkpoint(ckpt, pretrained=True, val_auc=0.99)
+        monkeypatch.setattr(infer_mod, "_BEST_CHECKPOINT", ckpt)
+        monkeypatch.setattr("engine.config.DKT_MIN_AUC", 0.5)
+        history = [(next(iter(load_index())), True, 0.0)]
+        assert infer_mod.predict(history, "cpu")
+
+        more = {**load_index(), "zz.new_topic": len(load_index())}
+        monkeypatch.setattr(infer_mod, "load_index", lambda: more)
+        assert infer_mod.dkt_is_active() is False
+        assert infer_mod.predict(history, "cpu") is None
 
     def test_non_pretrained_respects_gate(self, db, tmp_path, monkeypatch):
         ckpt = tmp_path / "dkt.pt"

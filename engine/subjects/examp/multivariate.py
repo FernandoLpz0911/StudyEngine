@@ -341,7 +341,7 @@ def gen_sum_distribution(ask: str, ranges: dict, seed: int) -> Problem:
         ans = var_s
         stmt = (
             f"X₁, …, X_{n} are iid Exponential(λ = {lam}). "
-            f"S = X₁ + … + X_{n} ~ Gamma({n}, 1/λ). Find Var(S)."
+            f"Let S = X₁ + … + X_{n}. Find Var(S)."
         )
         wrongs = [mean_s, round(n / lam ** 2 * 2, 4), round(1 / lam ** 2, 4)]
     else:
@@ -364,7 +364,7 @@ def gen_order_statistics(ask: str, ranges: dict, seed: int) -> Problem:
         ans = round(ft ** n, 4)
         stmt = (
             f"X₁, …, X_{n} iid Exp(λ = {lam}). M = max(X₁,…,X_{n}). "
-            f"Find P(M ≤ {t}) = [F({t})]^{n}."
+            f"Find P(M ≤ {t})."
         )
         wrongs = [round(ft * n, 4) if ft * n <= 1 else round(ft, 4),
                   round(1 - (1 - ft) ** n, 4), round(ft ** (n - 1), 4)]

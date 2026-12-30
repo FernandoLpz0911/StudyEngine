@@ -146,6 +146,7 @@ def train(
                     "epoch": epoch,
                     "val_auc": val_auc,
                     "n_concepts": M,
+                    "concepts": list(concept_index),
                     "hidden": hidden,
                     "layers": layers,
                     "dropout": dropout,

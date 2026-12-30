@@ -159,6 +159,7 @@ class TestPerModeGrading:
 class TestTypedAnswers:
     def test_typed_accepts_relative_tolerance(self):
         item = _item("ode:solve", [])
+        item.question = "Solve for y(1). Round to 3 decimals."
         assert service.is_correct("2.005", item)  # within 0.5% of 2.000
         assert not service.is_correct("2.5", item)
 

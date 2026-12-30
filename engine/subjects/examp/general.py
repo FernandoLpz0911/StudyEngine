@@ -55,22 +55,25 @@ def _union(p: dict, ans: float) -> list[str]:
 
 @DERIVATIONS.register("addition_rule", "either_or")
 def _either_or(p: dict, ans: float) -> list[str]:
+    a, b, both = p["pa"], p["pb"], p["pab"]
     return [
-        "Mutually exclusive events cannot both happen, so there is no overlap to "
-        "remove and the probabilities simply add.",
-        "  P(A ∪ B) = P(A) + P(B)",
+        "Exactly one of them means A or B, but not both.",
+        "P(A) + P(B) counts the overlap twice, and here it should not count at all, "
+        "so take it away twice.",
+        f"P(A) + P(B) − 2·P(A ∩ B) = {num(a)} + {num(b)} − 2 × {num(both)}",
         f"= {num(ans)}",
     ]
 
 
 @DERIVATIONS.register("set_inclusion_exclusion", "complement_prob")
 def _complement(p: dict, ans: float) -> list[str]:
+    a, b, both = p["pa"], p["pb"], p["pab"]
     return [
-        "An event and its complement partition the sample space, so their "
-        "probabilities must total 1.",
-        "  P(Aᶜ) = 1 − P(A)",
+        "(A ∪ B)ᶜ means neither A nor B happens. That is everything outside the union, "
+        "so find the union first.",
+        f"P(A ∪ B) = {num(a)} + {num(b)} − {num(both)} = {num(a + b - both)}",
+        f"P((A ∪ B)ᶜ) = 1 − {num(a + b - both)}",
         f"= {num(ans)}",
-        "Computing the complement is often far less work than the event itself.",
     ]
 
 
